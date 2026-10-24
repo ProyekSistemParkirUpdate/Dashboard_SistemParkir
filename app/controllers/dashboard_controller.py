@@ -128,37 +128,6 @@ def index():
     return render_template("index.html", logs=logs)
 
 
-# ============================
-# RIWAYAT (ADMIN SAJA)
-# ============================
-@dashboard_bp.route("/riwayat")
-@login_required
-@role_required("petugas","admin")
-def riwayat():
-    return render_template("riwayat.html")
-
-
-# ============================
-# MONITORING (PETUGAS + ADMIN)
-# ============================
-@dashboard_bp.route("/monitoring")
-@login_required
-@role_required("petugas", "admin")
-def monitoring():
-    return render_template("monitoring.html")
-
-
-# ============================
-# PENGATURAN (ADMIN SAJA)
-# ============================
-@dashboard_bp.route("/pengaturan")
-@login_required
-@role_required("admin")
-def pengaturan():
-    petugas = ParkirModel.get_petugas()
-    semua = ParkirModel.get_all_users()
-    return render_template("pengaturan.html", petugas=petugas, semua=semua)
-
 
 # ============================================================
 # PROFILE PAGE — ADMIN & PETUGAS

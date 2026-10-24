@@ -92,18 +92,6 @@
               </div>
             </div>
 
-
-            <!-- Pengaturan: hanya admin -->
-            {% if session.role == 'admin' %}
-            <li>
-              <a data-tab href="{{ url_for('dashboard.pengaturan') }}"
-                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                <i class='bx bx-cog text-lg'></i>
-                <span>Pengaturan</span>
-              </a>
-            </li>
-            {% endif %}
-
           </ul>
         </nav>
 

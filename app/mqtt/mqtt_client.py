@@ -65,7 +65,7 @@ def start_mqtt(app):
                 client.publish(MQTT_TOPIC_RESPON, "INVALID")
                 return
 
-            # ✅ DEDUP YANG BENAR
+            # duplicate scan dalam beberapa detik terakhir
             last_time = last_qr.get(payload)
             if last_time and (now - last_time).total_seconds() < DUPLICATE_WINDOW:
                 print("⏱️ Duplikat QR diabaikan")

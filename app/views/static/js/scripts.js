@@ -73,3 +73,56 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     });
 });
+
+
+// ekspor 
+const filterTanggal = document.getElementById("filterTanggal");
+const tabelParkir = document.getElementById("tabelParkir");
+
+filterTanggal.addEventListener("change", () => {
+    const tanggal = filterTanggal.value;
+
+    if (!tanggal) return;
+
+    fetch(`/api/parkir?tanggal=${tanggal}`)
+        .then(res => res.json())
+        .then(data => {
+            tabelParkir.innerHTML = "";
+
+            if (data.length === 0) {
+                tabelParkir.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center text-slate-400 py-4">
+                            Tidak ada data parkir pada tanggal tersebut
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            data.forEach((row, index) => {
+                tabelParkir.innerHTML += `
+                    <tr class="border-b">
+                        <td class="px-3 py-2">${index + 1}</td>
+                        <td class="px-3 py-2">${row.kode_kendaraan}</td>
+                        <td class="px-3 py-2">${row.waktu_masuk}</td>
+                        <td class="px-3 py-2">${row.waktu_keluar ?? '-'}</td>
+                        <td class="px-3 py-2 font-semibold ${row.status === 'IN'
+                        ? 'text-green-600'
+                        : 'text-red-600'
+                    }">
+                            ${row.status}
+                        </td>
+                    </tr>
+                `;
+            });
+        })
+        .catch(err => {
+            console.error(err);
+            tabelParkir.innerHTML = `
+                <tr>
+                    <td colspan="5" class="text-center text-red-500 py-4">
+                        Gagal memuat data
+                    </td>
+                </tr>`;
+        });
+});

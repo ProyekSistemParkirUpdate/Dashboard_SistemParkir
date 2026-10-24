@@ -11,8 +11,5 @@ def run_mqtt(app):
 
 
 if __name__ == "__main__":
-    # Jalankan MQTT di thread terpisah
     threading.Thread(target=run_mqtt, args=(app,), daemon=True).start()
-
-    # Jalankan Flask + SocketIO
     socketio.run(app, debug=True, use_reloader=False)
