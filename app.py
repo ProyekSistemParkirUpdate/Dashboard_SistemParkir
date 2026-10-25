@@ -1,7 +1,8 @@
+import threading
+
 from app import create_app
 from app.controllers.socket_controller import socketio
 from app.mqtt.mqtt_client import start_mqtt
-import threading
 
 app = create_app()
 

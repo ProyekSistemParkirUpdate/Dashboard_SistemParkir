@@ -4,6 +4,29 @@
 const socket = io();
 const tbody = document.getElementById("riwayat-body");
 
+function createHistoryRow(data) {
+    const warna = data.status === "MASUK" ? "text-green-600" : "text-blue-600";
+    const row = document.createElement("tr");
+    row.dataset.key = `${data.npm}-${data.waktu}`;
+    row.innerHTML = `
+        <td class="px-3 py-3 border-t">${data.waktu}</td>
+        <td class="px-3 py-3 border-t font-semibold ${warna}">
+            ${data.status}
+        </td>
+        <td class="px-3 py-3 border-t">${data.npm}</td>
+        <td class="px-3 py-3 border-t">${data.nama}</td>
+        <td class="px-3 py-3 border-t">${data.durasi}</td>
+    `;
+    return row;
+}
+
+function formatCurrentTime() {
+    return new Date().toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
 // =====================================================
 // STATE STATISTIK (FRONTEND — MENETAP)
 // =====================================================
@@ -39,22 +62,7 @@ if (tbody) {
         .then(res => res.json())
         .then(rows => {
             rows.forEach(data => {
-                const warna =
-                    data.status === "MASUK" ? "text-green-600" : "text-blue-600";
-
-                const tr = document.createElement("tr");
-                tr.dataset.key = `${data.npm}-${data.waktu}`;
-
-                tr.innerHTML = `
-                    <td class="px-3 py-3 border-t">${data.waktu}</td>
-                    <td class="px-3 py-3 border-t font-semibold ${warna}">
-                        ${data.status}
-                    </td>
-                    <td class="px-3 py-3 border-t">${data.npm}</td>
-                    <td class="px-3 py-3 border-t">${data.nama}</td>
-                    <td class="px-3 py-3 border-t">${data.durasi}</td>
-                `;
-                tbody.appendChild(tr);
+                tbody.appendChild(createHistoryRow(data));
             });
         })
         .catch(err => console.error("Gagal load riwayat:", err));
@@ -70,23 +78,7 @@ socket.on("qr_update", (data) => {
     const key = `${data.npm}-${data.waktu}`;
     if (document.querySelector(`[data-key="${key}"]`)) return;
 
-    const warna =
-        data.status === "MASUK" ? "text-green-600" : "text-blue-600";
-
-    const tr = document.createElement("tr");
-    tr.dataset.key = key;
-
-    tr.innerHTML = `
-        <td class="px-3 py-3 border-t">${data.waktu}</td>
-        <td class="px-3 py-3 border-t font-semibold ${warna}">
-            ${data.status}
-        </td>
-        <td class="px-3 py-3 border-t">${data.npm}</td>
-        <td class="px-3 py-3 border-t">${data.nama}</td>
-        <td class="px-3 py-3 border-t">${data.durasi}</td>
-    `;
-
-    tbody.prepend(tr);
+    tbody.prepend(createHistoryRow(data));
 });
 
 // =====================================================
@@ -110,10 +102,7 @@ const activityLogEl = document.getElementById("activity-log");
 function addActivityLog(iconBg, icon, title, desc, titleColor) {
     if (!activityLogEl) return;
 
-    const time = new Date().toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-    });
+    const time = formatCurrentTime();
 
     const div = document.createElement("div");
     div.className = "flex items-start gap-3";
@@ -165,10 +154,7 @@ function updateNotifCount() {
 function addNotification(title, desc, color) {
     if (!notifList) return;
 
-    const time = new Date().toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-    });
+    const time = formatCurrentTime();
 
     const li = document.createElement("li");
     li.className = "px-4 py-3 border-b hover:bg-blue-50";

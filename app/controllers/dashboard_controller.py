@@ -1,4 +1,13 @@
-from flask import Blueprint, jsonify, render_template, request, redirect, url_for, flash, session
+from flask import (
+    Blueprint,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from functools import wraps
 from werkzeug.security import generate_password_hash
 from app.models.db_models import ParkirLog, User
@@ -37,6 +46,12 @@ def role_required(*roles):
     return decorator
 
 
+def _render_registration_error(message):
+    """Flash a registration validation error and render the form."""
+    flash(message, "error")
+    return render_template("register.html")
+
+
 # ============================
 # LOGIN
 # ============================
@@ -67,35 +82,33 @@ def login():
 @dashboard_bp.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        email    = request.form.get("email", "").strip()
+        email = request.form.get("email", "").strip()
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
-        confirm  = request.form.get("confirm_password", "")
+        confirm = request.form.get("confirm_password", "")
 
         # Validasi basic
         if not all([email, username, password, confirm]):
-            flash("Semua field harus diisi.", "error")
-            return render_template("register.html")
+            return _render_registration_error("Semua field harus diisi.")
 
         if password != confirm:
-            flash("Password dan konfirmasi password tidak cocok.", "error")
-            return render_template("register.html")
+            return _render_registration_error(
+                "Password dan konfirmasi password tidak cocok."
+            )
 
         # Cek duplikasi
         if User.objects(username=username).first():
-            flash("Username sudah digunakan.", "error")
-            return render_template("register.html")
+            return _render_registration_error("Username sudah digunakan.")
 
         if User.objects(email=email).first():
-            flash("Email sudah terdaftar.", "error")
-            return render_template("register.html")
+            return _render_registration_error("Email sudah terdaftar.")
 
         # Semua yang daftar = PETUGAS
         user = User(
             username=username,
             email=email,
             password=generate_password_hash(password),
-            role="petugas"
+            role="petugas",
         )
         user.save()
 
@@ -122,8 +135,6 @@ def logout():
 @dashboard_bp.route("/")
 @login_required
 def index():
-    # data awal (sekali saja, pakai Jinja)
-
     logs = ParkirLog.objects.order_by("-waktu_masuk")[:20]
     return render_template("index.html", logs=logs)
 
@@ -147,8 +158,8 @@ def profile():
 
     role = current_user.role
 
-    is_admin = (role == "admin")
-    is_petugas = (role == "petugas")
+    is_admin = role == "admin"
+    is_petugas = role == "petugas"
 
     # daftar user untuk tabel
     if is_admin:
