@@ -1,6 +1,7 @@
 # app/config.py
 import os
 
+
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "ini_secret_key_default_please_change")
 

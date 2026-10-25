@@ -79,28 +79,29 @@ document.addEventListener("DOMContentLoaded", function () {
 const filterTanggal = document.getElementById("filterTanggal");
 const tabelParkir = document.getElementById("tabelParkir");
 
-filterTanggal.addEventListener("change", () => {
-    const tanggal = filterTanggal.value;
+if (filterTanggal && tabelParkir) {
+    filterTanggal.addEventListener("change", () => {
+        const tanggal = filterTanggal.value;
 
-    if (!tanggal) return;
+        if (!tanggal) return;
 
-    fetch(`/api/parkir?tanggal=${tanggal}`)
-        .then(res => res.json())
-        .then(data => {
-            tabelParkir.innerHTML = "";
+        fetch(`/api/parkir?tanggal=${tanggal}`)
+            .then(res => res.json())
+            .then(data => {
+                tabelParkir.innerHTML = "";
 
-            if (data.length === 0) {
-                tabelParkir.innerHTML = `
+                if (data.length === 0) {
+                    tabelParkir.innerHTML = `
                     <tr>
                         <td colspan="5" class="text-center text-slate-400 py-4">
                             Tidak ada data parkir pada tanggal tersebut
                         </td>
                     </tr>`;
-                return;
-            }
+                    return;
+                }
 
-            data.forEach((row, index) => {
-                tabelParkir.innerHTML += `
+                data.forEach((row, index) => {
+                    tabelParkir.innerHTML += `
                     <tr class="border-b">
                         <td class="px-3 py-2">${index + 1}</td>
                         <td class="px-3 py-2">${row.kode_kendaraan}</td>
@@ -113,16 +114,17 @@ filterTanggal.addEventListener("change", () => {
                             ${row.status}
                         </td>
                     </tr>
-                `;
-            });
-        })
-        .catch(err => {
-            console.error(err);
-            tabelParkir.innerHTML = `
+                    `;
+                });
+            })
+            .catch(err => {
+                console.error(err);
+                tabelParkir.innerHTML = `
                 <tr>
                     <td colspan="5" class="text-center text-red-500 py-4">
                         Gagal memuat data
                     </td>
                 </tr>`;
-        });
-});
+            });
+    });
+}
