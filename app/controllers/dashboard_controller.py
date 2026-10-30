@@ -296,3 +296,18 @@ def api_riwayat_parkir():
         )
 
     return jsonify(data)
+
+@dashboard_bp.route('/grafik-harian')
+def grafik_harian():
+    return render_template('grafik_harian.html')
+
+
+@dashboard_bp.route('/akses-per-jam')
+def akses_per_jam():
+    return render_template('akses_per_jam.html')
+
+
+@dashboard_bp.route('/laporan-bulanan')
+def laporan_bulanan():
+    return render_template('laporan_bulanan.html')
+

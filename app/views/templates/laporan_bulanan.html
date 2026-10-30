@@ -1,0 +1,311 @@
+
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}" type="image/png">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <title>Laporan Akses Bulanan - ULBIParkir</title>
+
+    <style>
+        body {
+            background:
+                radial-gradient(1200px 800px at 20% -10%, #eff6ff, transparent 60%),
+                radial-gradient(900px 600px at 110% -20%, #e8f0ff, transparent 55%),
+                #f7faff;
+        }
+
+        .shadow-card {
+            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.05);
+        }
+    </style>
+</head>
+
+<body class="text-slate-900">
+
+    <div class="min-h-screen max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- HEADER -->
+        <header class="sticky top-0 z-20 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-4 sm:px-6 py-4 shadow-card">
+
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+
+                <div class="flex items-center gap-3">
+
+                    <div class="w-10 h-10 rounded-xl overflow-hidden">
+                        <img src="{{ url_for('static', filename='image/ulbi.png') }}"
+                             alt="Logo ULBI" class="w-full h-full object-contain">
+                    </div>
+
+                    <div>
+                        <h1 class="text-xl font-semibold tracking-wide">
+                            ULBIParkir • Sistem QR
+                        </h1>
+
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Pengelolaan parkir kampus cepat, aman, terintegrasi.
+                        </p>
+                    </div>
+
+                </div>
+
+                <!-- NAVIGASI -->
+                <nav>
+                    <ul class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+
+                        <li>
+                            <a href="{{ url_for('dashboard.index') }}"
+                               class="px-3.5 py-2 rounded-full text-blue-900 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class="bx bx-home-smile text-lg"></i>
+                                Dashboard
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{{ url_for('dashboard.profile') }}"
+                               class="px-3.5 py-2 rounded-full text-blue-900 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class="bx bx-user-circle text-lg"></i>
+                                Profile
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{{ url_for('dashboard.grafik_harian') }}"
+                               class="px-3.5 py-2 rounded-full text-blue-900 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class="bx bx-line-chart text-lg"></i>
+                                Grafik Harian
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{{ url_for('dashboard.akses_per_jam') }}"
+                               class="px-3.5 py-2 rounded-full text-blue-900 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class="bx bx-time-five text-lg"></i>
+                                Akses Per Jam
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{{ url_for('dashboard.laporan_bulanan') }}"
+                               class="px-3.5 py-2 rounded-full bg-blue-500 text-white transition flex items-center gap-2">
+                                <i class="bx bx-file text-lg"></i>
+                                Laporan
+                            </a>
+                        </li>
+
+                    </ul>
+                </nav>
+
+            </div>
+        </header>
+
+        <!-- KONTEN -->
+        <main class="mt-6 space-y-6">
+
+            <!-- JUDUL -->
+            <section>
+                <h2 class="text-2xl font-bold text-blue-900">
+                    Laporan Akses Bulanan
+                </h2>
+
+                <p class="text-sm text-slate-500 mt-1">
+                    Unduh rekap aktivitas parkir berdasarkan bulan dan tahun.
+                </p>
+            </section>
+
+            <!-- INFORMASI -->
+            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+                <article class="bg-gradient-to-b from-white to-blue-400/30 border border-blue-100 rounded-[18px] p-5 shadow-card">
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
+                        Periode Laporan
+                    </p>
+
+                    <p class="text-xl font-bold text-blue-900 mt-2">
+                        Bulanan
+                    </p>
+                </article>
+
+                <article class="bg-gradient-to-b from-white to-green-400/30 border border-green-100 rounded-[18px] p-5 shadow-card">
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
+                        Format Ekspor
+                    </p>
+
+                    <p class="text-xl font-bold text-green-700 mt-2">
+                        CSV
+                    </p>
+                </article>
+
+                <article class="bg-gradient-to-b from-white to-orange-400/30 border border-orange-100 rounded-[18px] p-5 shadow-card">
+                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
+                        Dokumen Laporan
+                    </p>
+
+                    <p class="text-xl font-bold text-orange-700 mt-2">
+                        PDF
+                    </p>
+                </article>
+
+            </section>
+
+            <!-- FORM LAPORAN -->
+            <section class="bg-white border border-blue-100 rounded-[18px] p-5 sm:p-7 shadow-card">
+
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold text-blue-900">
+                        <i class="bx bx-file-blank"></i>
+                        Ekspor Laporan Parkir
+                    </h3>
+
+                    <p class="text-sm text-slate-500 mt-1">
+                        Pilih bulan dan tahun untuk menghasilkan laporan aktivitas parkir.
+                    </p>
+                </div>
+
+                <form id="formLaporan" class="space-y-5">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                        <!-- BULAN -->
+                        <div>
+                            <label for="bulan"
+                                   class="block text-sm font-semibold text-slate-700 mb-2">
+                                Pilih Bulan
+                            </label>
+
+                            <select id="bulan" name="bulan" required
+                                    class="w-full border border-blue-200 rounded-xl px-4 py-3 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300">
+
+                                <option value="1">Januari</option>
+                                <option value="2">Februari</option>
+                                <option value="3">Maret</option>
+                                <option value="4">April</option>
+                                <option value="5">Mei</option>
+                                <option value="6">Juni</option>
+                                <option value="7">Juli</option>
+                                <option value="8">Agustus</option>
+                                <option value="9">September</option>
+                                <option value="10" selected>Oktober</option>
+                                <option value="11">November</option>
+                                <option value="12">Desember</option>
+
+                            </select>
+                        </div>
+
+                        <!-- TAHUN -->
+                        <div>
+                            <label for="tahun"
+                                   class="block text-sm font-semibold text-slate-700 mb-2">
+                                Pilih Tahun
+                            </label>
+
+                            <input type="number"
+                                   id="tahun"
+                                   name="tahun"
+                                   value="2026"
+                                   min="2020"
+                                   max="2100"
+                                   required
+                                   class="w-full border border-blue-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                        </div>
+
+                    </div>
+
+                    <!-- TOMBOL DOWNLOAD -->
+                    <div class="flex flex-col sm:flex-row gap-3 pt-3">
+
+                        <button type="button"
+                                id="btnCSV"
+                                class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-3 rounded-xl transition flex items-center justify-center gap-2">
+
+                            <i class="bx bx-download text-xl"></i>
+                            Unduh Laporan CSV
+
+                        </button>
+
+                        <button type="button"
+                                id="btnPDF"
+                                class="flex-1 bg-slate-700 hover:bg-slate-800 text-white font-semibold px-5 py-3 rounded-xl transition flex items-center justify-center gap-2">
+
+                            <i class="bx bxs-file-pdf text-xl"></i>
+                            Unduh Laporan PDF
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+            <!-- KETERANGAN -->
+            <section class="bg-blue-50 border border-blue-100 rounded-[18px] p-5">
+
+                <div class="flex gap-3 items-start">
+
+                    <i class="bx bx-info-circle text-2xl text-blue-600"></i>
+
+                    <div>
+                        <h3 class="font-semibold text-blue-900">
+                            Keterangan Laporan
+                        </h3>
+
+                        <p class="text-sm text-slate-600 mt-1">
+                            Laporan berisi rekap aktivitas kendaraan masuk dan keluar
+                            berdasarkan tanggal pada bulan dan tahun yang dipilih.
+                            File CSV dapat digunakan untuk pengolahan data lebih lanjut,
+                            sedangkan PDF digunakan sebagai dokumen laporan.
+                        </p>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="mt-8 py-6 text-center text-sm text-slate-500">
+            © 2026 <span class="font-semibold text-blue-900">ULBIParkir</span>.
+            Semua hak cipta dilindungi.
+        </footer>
+
+    </div>
+
+    <script>
+        /*
+         * Sambungkan kedua tombol ke endpoint ekspor Flask
+         * setelah menyesuaikan URL dengan route di dashboard_controller.py.
+         */
+        const formLaporan = document.getElementById("formLaporan");
+
+        document.getElementById("btnCSV").addEventListener("click", function () {
+            const bulan = document.getElementById("bulan").value;
+            const tahun = document.getElementById("tahun").value;
+
+            if (!formLaporan.reportValidity()) return;
+
+            // Ganti URL ini sesuai endpoint CSV Flask yang sudah tersedia.
+            window.location.href =
+                `/laporan-bulanan/csv?bulan=${bulan}&tahun=${tahun}`;
+        });
+
+        document.getElementById("btnPDF").addEventListener("click", function () {
+            const bulan = document.getElementById("bulan").value;
+            const tahun = document.getElementById("tahun").value;
+
+            if (!formLaporan.reportValidity()) return;
+
+            // Ganti URL ini sesuai endpoint PDF Flask yang sudah tersedia.
+            window.location.href =
+                `/laporan-bulanan/pdf?bulan=${bulan}&tahun=${tahun}`;
+        });
+    </script>
+
+</body>
+</html>

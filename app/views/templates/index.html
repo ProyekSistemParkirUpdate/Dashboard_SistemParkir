@@ -66,6 +66,33 @@
               </a>
             </li>
 
+            <!-- Grafik Harian -->
+            <li>
+              <a data-tab href="{{ url_for('dashboard.grafik_harian') }}"
+                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                <i class='bx bx-line-chart text-lg'></i>
+                <span>Grafik Harian</span>
+              </a>
+            </li>
+
+            <!-- Akses Per Jam -->
+            <li>
+              <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}"
+                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                <i class='bx bx-time-five text-lg'></i>
+                <span>Akses Per Jam</span>
+              </a>
+            </li>
+
+            <!-- Laporan Bulanan -->
+            <li>
+              <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}"
+                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                <i class='bx bx-file text-lg'></i>
+                <span>Laporan Bulanan</span>
+              </a>
+            </li>
+
             <!-- Notifikasi -->
             <div class="relative">
               <button id="notifBtn"
