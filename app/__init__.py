@@ -29,7 +29,9 @@ def create_app(config_object=None):
     socketio.init_app(app)
 
     from app.controllers.dashboard_controller import dashboard_bp
-
     app.register_blueprint(dashboard_bp)
+    
+    from app.controllers.api_controller import api_bp
+    app.register_blueprint(api_bp)
 
     return app
