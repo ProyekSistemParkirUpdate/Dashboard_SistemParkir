@@ -18,9 +18,9 @@
 
         <header
             class="sticky top-0 z-20 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-4 sm:px-6 py-3 shadow-card backdrop-blur-md saturate-125">
-
+        
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-
+        
                 <!-- Brand -->
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
@@ -31,25 +31,24 @@
                             <h1 class="text-[clamp(18px,2.1vw,22px)] tracking-wide font-semibold">
                                 ULBIParkir • Sistem QR
                             </h1>
-                            <p class="text-xs text-slate-500 mt-0.5">Pengelolaan parkir kampus cepat, aman,
-                                terintegrasi.</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Pengelolaan parkir kampus cepat, aman, terintegrasi.</p>
                         </div>
                     </div>
-
+        
                     <!-- Tombol Burger (Checkbox Hack) -->
                     <label for="menu-toggle" class="md:hidden text-blue-900 text-3xl cursor-pointer">
                         <i class="bx bx-menu-alt-right"></i>
                     </label>
                 </div>
-
+        
                 <!-- Checkbox Hidden -->
                 <input type="checkbox" id="menu-toggle" class="peer hidden">
-
+        
                 <!-- Navigasi -->
                 <nav class="max-md:hidden peer-checked:max-md:block">
                     <ul
                         class="bg-blue-50 md:bg-transparent border md:border-none border-blue-100 rounded-xl md:rounded-full p-3 md:p-1 flex flex-col md:flex-row gap-2 md:gap-1 text-sm font-semibold">
-
+        
                         <!-- Dashboard: semua role -->
                         <li>
                             <a data-tab href="{{ url_for('dashboard.index') }}"
@@ -66,20 +65,47 @@
                                 <span>Profile</span>
                             </a>
                         </li>
-
+        
+                        <!-- Grafik Harian -->
+                        <li>
+                            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}"
+                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class='bx bx-line-chart text-lg'></i>
+                                <span>Grafik Harian</span>
+                            </a>
+                        </li>
+        
+                        <!-- Akses Per Jam -->
+                        <li>
+                            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}"
+                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class='bx bx-time-five text-lg'></i>
+                                <span>Akses Per Jam</span>
+                            </a>
+                        </li>
+        
+                        <!-- Laporan Bulanan -->
+                        <li>
+                            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}"
+                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class='bx bx-file text-lg'></i>
+                                <span>Laporan Bulanan</span>
+                            </a>
+                        </li>
+        
                         <!-- Notifikasi -->
                         <div class="relative">
                             <button id="notifBtn"
                                 class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2 relative">
                                 <i class="bx bxs-bell text-lg"></i>
-
+        
                                 <!-- Badge jumlah notifikasi -->
                                 <span id="notifCount"
                                     class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-4 w-4 flex items-center justify-center">
                                     0
                                 </span>
                             </button>
-
+        
                             <!-- DROPDOWN NOTIFIKASI -->
                             <div id="notifDropdown"
                                 class="hidden absolute right-0 mt-2 w-72 bg-white border border-blue-100 rounded-xl shadow-lg z-50">
@@ -87,16 +113,17 @@
                                 <div class="px-4 py-2 font-semibold text-blue-900 border-b">
                                     Notifikasi
                                 </div>
-
+        
                                 <!-- List Notifikasi (diisi realtime.js) -->
                                 <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
                             </div>
                         </div>
+        
                     </ul>
                 </nav>
+        
             </div>
         </header>
-
 
         <!-- FLASH MESSAGE -->
         {% with messages = get_flashed_messages(with_categories=true) %}

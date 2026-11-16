@@ -1,12 +1,12 @@
-from flask import Blueprint, jsonify, session
-from functools import wraps
 from flask import Blueprint, jsonify, session, request
 from functools import wraps
+from datetime import datetime, timedelta
+from mongoengine.queryset.visitor import Q
+
 from app.models.parkir_model import ParkirModel, ParkirLog
-from app.models.parkir_model import ParkirModel
+
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
-
 
 def api_login_required(func):
     @wraps(func)
@@ -131,51 +131,115 @@ def dashboard_latest():
 @api_bp.route("/dashboard/chart", methods=["GET"])
 @api_login_required
 def dashboard_chart():
-    from datetime import datetime, timedelta
-
     try:
-        # Ambil jumlah hari dari parameter, default 7 hari
-        days_param = request.args.get("days", "7")
+        # Ambil parameter tanggal
+        start_param = request.args.get("start_date")
+        end_param = request.args.get("end_date")
 
-        try:
-            days = int(days_param)
-        except (TypeError, ValueError):
-            return (
-                jsonify(
-                    {"success": False, "message": "Parameter days harus berupa angka."}
-                ),
-                400,
-            )
+        # Jika tanggal tidak dipilih, gunakan 7 hari terakhir
+        if not start_param and not end_param:
+            days_param = request.args.get("days", "7")
 
-        if days < 1 or days > 31:
+            try:
+                days = int(days_param)
+            except (TypeError, ValueError):
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Parameter days harus berupa angka.",
+                        }
+                    ),
+                    400,
+                )
+
+            if days < 1 or days > 31:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Parameter days harus antara 1 dan 31.",
+                        }
+                    ),
+                    400,
+                )
+
+            end_date = datetime.utcnow().date()
+            start_date = end_date - timedelta(days=days - 1)
+
+        # Jika tanggal dipilih pengguna
+        elif start_param and end_param:
+            try:
+                start_date = datetime.strptime(start_param, "%Y-%m-%d").date()
+
+                end_date = datetime.strptime(end_param, "%Y-%m-%d").date()
+
+            except ValueError:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Format tanggal harus YYYY-MM-DD.",
+                        }
+                    ),
+                    400,
+                )
+
+            if start_date > end_date:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Tanggal mulai tidak boleh melebihi tanggal akhir.",
+                        }
+                    ),
+                    400,
+                )
+
+            days = (end_date - start_date).days + 1
+
+            if days > 31:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Rentang tanggal maksimal 31 hari.",
+                        }
+                    ),
+                    400,
+                )
+
+        else:
             return (
                 jsonify(
                     {
                         "success": False,
-                        "message": "Parameter days harus antara 1 dan 31.",
+                        "message": "Tanggal mulai dan tanggal akhir harus diisi.",
                     }
                 ),
                 400,
             )
 
-        # Tentukan rentang tanggal
-        today = datetime.utcnow().date()
-        start_date = today - timedelta(days=days - 1)
+        # Tentukan batas waktu pencarian
         start_datetime = datetime.combine(start_date, datetime.min.time())
-        end_datetime = datetime.combine(today + timedelta(days=1), datetime.min.time())
 
-        # Siapkan data setiap hari, termasuk tanggal tanpa aktivitas
+        end_datetime = datetime.combine(
+            end_date + timedelta(days=1), datetime.min.time()
+        )
+
+        # Siapkan data harian
         daily_stats = {}
 
         for i in range(days):
             date = start_date + timedelta(days=i)
+
             daily_stats[date.isoformat()] = {
                 "tanggal": date.isoformat(),
                 "masuk": 0,
                 "keluar": 0,
             }
 
-        # Hitung kendaraan masuk berdasarkan waktu_masuk
+        # Ambil data kendaraan masuk
         logs_masuk = ParkirLog.objects(
             waktu_masuk__gte=start_datetime, waktu_masuk__lt=end_datetime
         )
@@ -183,10 +247,11 @@ def dashboard_chart():
         for log in logs_masuk:
             if log.waktu_masuk:
                 tanggal = log.waktu_masuk.date().isoformat()
+
                 if tanggal in daily_stats:
                     daily_stats[tanggal]["masuk"] += 1
 
-        # Hitung kendaraan keluar berdasarkan waktu_keluar
+        # Ambil data kendaraan keluar
         logs_keluar = ParkirLog.objects(
             waktu_keluar__gte=start_datetime, waktu_keluar__lt=end_datetime
         )
@@ -194,12 +259,19 @@ def dashboard_chart():
         for log in logs_keluar:
             if log.waktu_keluar:
                 tanggal = log.waktu_keluar.date().isoformat()
+
                 if tanggal in daily_stats:
                     daily_stats[tanggal]["keluar"] += 1
 
         return (
             jsonify(
-                {"success": True, "days": days, "data": list(daily_stats.values())}
+                {
+                    "success": True,
+                    "days": days,
+                    "start_date": start_date.isoformat(),
+                    "end_date": end_date.isoformat(),
+                    "data": list(daily_stats.values()),
+                }
             ),
             200,
         )
@@ -211,6 +283,318 @@ def dashboard_chart():
                     "success": False,
                     "message": "Gagal mengambil statistik grafik parkir.",
                 }
+            ),
+            500,
+        )
+
+
+@api_bp.route("/riwayat", methods=["GET"])
+@api_login_required
+def riwayat_parkir():
+    try:
+        # ================= PARAMETER PAGINATION =================
+        page_param = request.args.get("page", "1")
+        per_page_param = request.args.get("per_page", "10")
+
+        try:
+            page = int(page_param)
+            per_page = int(per_page_param)
+        except (TypeError, ValueError):
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "Parameter page dan per_page harus berupa angka.",
+                    }
+                ),
+                400,
+            )
+
+        if page < 1:
+            return (
+                jsonify({"success": False, "message": "Parameter page minimal 1."}),
+                400,
+            )
+
+        if per_page < 1 or per_page > 100:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": "Parameter per_page harus antara 1 dan 100.",
+                    }
+                ),
+                400,
+            )
+
+        # ================= PARAMETER FILTER =================
+        start_param = request.args.get("start_date")
+        end_param = request.args.get("end_date")
+        status = request.args.get("status", "").strip().lower()
+        npm = request.args.get("npm", "").strip()
+
+        query = Q()
+
+        # Filter tanggal
+        if start_param or end_param:
+            if not start_param or not end_param:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Tanggal mulai dan tanggal akhir harus diisi.",
+                        }
+                    ),
+                    400,
+                )
+
+            try:
+                start_date = datetime.strptime(start_param, "%Y-%m-%d").date()
+
+                end_date = datetime.strptime(end_param, "%Y-%m-%d").date()
+
+            except ValueError:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Format tanggal harus YYYY-MM-DD.",
+                        }
+                    ),
+                    400,
+                )
+
+            if start_date > end_date:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Tanggal mulai tidak boleh melebihi tanggal akhir.",
+                        }
+                    ),
+                    400,
+                )
+
+            if (end_date - start_date).days + 1 > 31:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Rentang tanggal maksimal 31 hari.",
+                        }
+                    ),
+                    400,
+                )
+
+            start_datetime = datetime.combine(start_date, datetime.min.time())
+
+            end_datetime = datetime.combine(
+                end_date + timedelta(days=1), datetime.min.time()
+            )
+
+            # Data masuk ATAU keluar berada pada rentang tanggal
+            query &= Q(
+                waktu_masuk__gte=start_datetime, waktu_masuk__lt=end_datetime
+            ) | Q(waktu_keluar__gte=start_datetime, waktu_keluar__lt=end_datetime)
+
+        # Filter status
+        if status:
+            if status not in ["masuk", "keluar"]:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Status hanya boleh masuk atau keluar.",
+                        }
+                    ),
+                    400,
+                )
+
+            query &= Q(status=status)
+
+        # Filter NPM
+        if npm:
+            query &= Q(npm=npm)
+
+        # ================= QUERY DATABASE =================
+        logs = ParkirLog.objects(query).order_by("-waktu_masuk")
+
+        total_data = logs.count()
+        total_pages = (total_data + per_page - 1) // per_page
+
+        # ================= PAGINATION =================
+        data_logs = logs.skip((page - 1) * per_page).limit(per_page)
+
+        data = []
+
+        for log in data_logs:
+            durasi = "—"
+
+            if log.waktu_masuk and log.waktu_keluar:
+                total_detik = max(
+                    0, int((log.waktu_keluar - log.waktu_masuk).total_seconds())
+                )
+
+                jam = total_detik // 3600
+                menit = (total_detik % 3600) // 60
+
+                if jam:
+                    durasi = f"{jam}j {menit}m"
+                else:
+                    durasi = f"{menit}m"
+
+            data.append(
+                {
+                    "id": str(log.id),
+                    "nomor": log.nomor,
+                    "npm": log.npm,
+                    "nama": log.nama,
+                    "waktu_masuk": (
+                        log.waktu_masuk.isoformat() if log.waktu_masuk else None
+                    ),
+                    "waktu_keluar": (
+                        log.waktu_keluar.isoformat() if log.waktu_keluar else None
+                    ),
+                    "status": log.status,
+                    "durasi": durasi,
+                }
+            )
+
+        # ================= RESPONSE =================
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": "Data riwayat parkir berhasil diambil.",
+                    "pagination": {
+                        "page": page,
+                        "per_page": per_page,
+                        "total_data": total_data,
+                        "total_pages": total_pages,
+                    },
+                    "filters": {
+                        "start_date": start_param,
+                        "end_date": end_param,
+                        "status": status or None,
+                        "npm": npm or None,
+                    },
+                    "data": data,
+                }
+            ),
+            200,
+        )
+
+    except Exception as e:
+        print("ERROR RIWAYAT PARKIR:", str(e))
+
+        return (
+            jsonify(
+                {"success": False, "message": "Gagal mengambil data riwayat parkir."}
+            ),
+            500,
+        )
+
+
+@api_bp.route("/dashboard/hourly", methods=["GET"])
+@api_login_required
+def dashboard_hourly():
+    try:
+        # ==========================================
+        # 1. VALIDASI PARAMETER TANGGAL
+        # ==========================================
+        date_param = request.args.get("date", "").strip()
+
+        if date_param:
+            try:
+                selected_date = datetime.strptime(date_param, "%Y-%m-%d").date()
+
+                # Memastikan format tanggal benar-benar YYYY-MM-DD
+                if selected_date.isoformat() != date_param:
+                    raise ValueError("Format tanggal tidak sesuai.")
+
+            except (ValueError, AttributeError):
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": (
+                                "Format tanggal harus YYYY-MM-DD. "
+                                "Contoh: 2026-01-15."
+                            ),
+                        }
+                    ),
+                    400,
+                )
+
+        else:
+            # Jika tanggal tidak diberikan, gunakan tanggal UTC saat ini
+            selected_date = datetime.utcnow().date()
+
+        # ==========================================
+        # 2. MENENTUKAN BATAS WAKTU PENCARIAN
+        # ==========================================
+        start_datetime = datetime.combine(selected_date, datetime.min.time())
+
+        end_datetime = datetime.combine(
+            selected_date + timedelta(days=1), datetime.min.time()
+        )
+
+        # ==========================================
+        # 3. MENYIAPKAN DATA 24 JAM
+        # ==========================================
+        labels = [f"{hour:02d}:00" for hour in range(24)]
+
+        masuk = [0] * 24
+        keluar = [0] * 24
+
+        # ==========================================
+        # 4. MENGHITUNG KENDARAAN MASUK
+        # ==========================================
+        logs_masuk = ParkirLog.objects(
+            waktu_masuk__gte=start_datetime, waktu_masuk__lt=end_datetime
+        )
+
+        for log in logs_masuk:
+            if log.waktu_masuk:
+                hour = log.waktu_masuk.hour
+                masuk[hour] += 1
+
+        # ==========================================
+        # 5. MENGHITUNG KENDARAAN KELUAR
+        # ==========================================
+        logs_keluar = ParkirLog.objects(
+            waktu_keluar__gte=start_datetime, waktu_keluar__lt=end_datetime
+        )
+
+        for log in logs_keluar:
+            if log.waktu_keluar:
+                hour = log.waktu_keluar.hour
+                keluar[hour] += 1
+
+        # ==========================================
+        # 6. RESPONSE JSON
+        # ==========================================
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "date": selected_date.isoformat(),
+                    "total_masuk": sum(masuk),
+                    "total_keluar": sum(keluar),
+                    "labels": labels,
+                    "masuk": masuk,
+                    "keluar": keluar,
+                }
+            ),
+            200,
+        )
+
+    except Exception as e:
+        print("ERROR DASHBOARD HOURLY:", str(e))
+
+        return (
+            jsonify(
+                {"success": False, "message": "Gagal mengambil analitik akses per jam."}
             ),
             500,
         )
