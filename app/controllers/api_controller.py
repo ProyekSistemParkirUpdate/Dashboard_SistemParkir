@@ -1,4 +1,6 @@
-from flask import Blueprint, jsonify, session, request
+from flask import Blueprint, jsonify, session, request, Response
+import csv
+import io
 from functools import wraps
 from datetime import datetime, timedelta
 from mongoengine.queryset.visitor import Q
@@ -490,6 +492,198 @@ def riwayat_parkir():
         return (
             jsonify(
                 {"success": False, "message": "Gagal mengambil data riwayat parkir."}
+            ),
+            500,
+        )
+
+
+@api_bp.route("/riwayat/export", methods=["GET"])
+@api_login_required
+def export_riwayat_parkir():
+    try:
+        # ================= PARAMETER FILTER =================
+        start_param = request.args.get("start_date", "").strip()
+        end_param = request.args.get("end_date", "").strip()
+        status = request.args.get("status", "").strip().lower()
+        npm = request.args.get("npm", "").strip()
+
+        query = Q()
+
+        # ================= FILTER TANGGAL =================
+        if start_param or end_param:
+            if not start_param or not end_param:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Tanggal mulai dan tanggal akhir harus diisi.",
+                        }
+                    ),
+                    400,
+                )
+
+            try:
+                start_date = datetime.strptime(start_param, "%Y-%m-%d").date()
+
+                end_date = datetime.strptime(end_param, "%Y-%m-%d").date()
+
+                if (
+                    start_date.isoformat() != start_param
+                    or end_date.isoformat() != end_param
+                ):
+                    raise ValueError
+
+            except ValueError:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Format tanggal harus YYYY-MM-DD.",
+                        }
+                    ),
+                    400,
+                )
+
+            if start_date > end_date:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Tanggal mulai tidak boleh melebihi tanggal akhir.",
+                        }
+                    ),
+                    400,
+                )
+
+            if (end_date - start_date).days + 1 > 31:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Rentang tanggal maksimal 31 hari.",
+                        }
+                    ),
+                    400,
+                )
+
+            start_datetime = datetime.combine(start_date, datetime.min.time())
+
+            end_datetime = datetime.combine(
+                end_date + timedelta(days=1), datetime.min.time()
+            )
+
+            query &= Q(
+                waktu_masuk__gte=start_datetime, waktu_masuk__lt=end_datetime
+            ) | Q(waktu_keluar__gte=start_datetime, waktu_keluar__lt=end_datetime)
+
+        # ================= FILTER STATUS =================
+        if status:
+            if status not in ["masuk", "keluar"]:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Status hanya boleh masuk atau keluar.",
+                        }
+                    ),
+                    400,
+                )
+
+            query &= Q(status=status)
+
+        # ================= FILTER NPM =================
+        if npm:
+            query &= Q(npm=npm)
+
+        # ================= AMBIL DATA =================
+        logs = ParkirLog.objects(query).order_by("-waktu_masuk")
+
+        # ================= MEMBUAT FILE CSV =================
+        output = io.StringIO()
+        writer = csv.writer(output)
+
+        # Header CSV
+        writer.writerow(
+            [
+                "No",
+                "Nomor",
+                "NPM",
+                "Nama",
+                "Waktu Masuk",
+                "Waktu Keluar",
+                "Status",
+                "Durasi",
+            ]
+        )
+
+        def aman_csv(value):
+            value = "" if value is None else str(value)
+
+            # Mencegah formula injection pada aplikasi spreadsheet
+            if value.startswith(("=", "+", "-", "@", "\t", "\r")):
+                value = "'" + value
+
+            return value
+
+        for nomor, log in enumerate(logs, start=1):
+            durasi = "—"
+
+            if log.waktu_masuk and log.waktu_keluar:
+                total_detik = max(
+                    0, int((log.waktu_keluar - log.waktu_masuk).total_seconds())
+                )
+
+                jam = total_detik // 3600
+                menit = (total_detik % 3600) // 60
+
+                if jam:
+                    durasi = f"{jam}j {menit}m"
+                else:
+                    durasi = f"{menit}m"
+
+            writer.writerow(
+                [
+                    nomor,
+                    aman_csv(log.nomor),
+                    aman_csv(log.npm),
+                    aman_csv(log.nama),
+                    (
+                        log.waktu_masuk.strftime("%Y-%m-%d %H:%M:%S")
+                        if log.waktu_masuk
+                        else ""
+                    ),
+                    (
+                        log.waktu_keluar.strftime("%Y-%m-%d %H:%M:%S")
+                        if log.waktu_keluar
+                        else ""
+                    ),
+                    aman_csv(log.status),
+                    durasi,
+                ]
+            )
+
+        # UTF-8 BOM agar karakter Indonesia terbaca di Excel
+        csv_content = "\ufeff" + output.getvalue()
+        output.close()
+
+        # ================= RESPONSE DOWNLOAD =================
+        return Response(
+            csv_content,
+            mimetype="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": "attachment; filename=laporan_riwayat_parkir.csv"
+            },
+        )
+
+    except Exception as e:
+        print("ERROR EXPORT RIWAYAT PARKIR:", str(e))
+
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Gagal mengekspor laporan riwayat parkir.",
+                }
             ),
             500,
         )
