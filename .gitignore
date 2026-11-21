@@ -1,29 +1,30 @@
 
-# Python cache
+# PYTHON CACHE
 __pycache__/
 *.py[cod]
 *$py.class
 
-# Virtual Environment
+# VIRTUAL ENVIRONMENT
 .venv/
 venv/
 ENV/
+env/
 
-# Environment variables and secrets
+# ENVIRONMENT VARIABLES AND SECRETS
 .env
 .env.*
 !.env.example
 
-# Testing and coverage
+# TESTING AND COVERAGE
 .pytest_cache/
 .coverage
 .coverage.*
 htmlcov/
 
-# IDE and editor
+# IDE AND EDITOR
 .vscode/
 .idea/
 
-# Operating system
+# OPERATING SYSTEM
 .DS_Store
 Thumbs.db
