@@ -2,242 +2,244 @@
 <html lang="id">
 
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}" type="image/png">
-  <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <title>Sistem Parkir ULBI</title>
-  <!-- Tailwind CDN (no build step) -->
-  <script src="https://cdn.tailwindcss.com"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}" type="image/png">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <title>Sistem Parkir ULBI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
-<body
-  class="bg-slate-50 text-slate-900 [background:radial-gradient(1200px_800px_at_20%-10%,#eff6ff,transparent_60%),_radial-gradient(900px_600px_at_110%-20%,#e8f0ff,transparent_55%),_#f7faff]">
-  <div class="min-h-screen flex flex-col max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" id="app">
-    <!-- HEADER -->
-    <header
-      class="sticky top-0 z-20 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-4 sm:px-6 py-3 shadow-card backdrop-blur-md saturate-125">
+<body class="min-h-screen bg-slate-50 text-slate-900 [background:radial-gradient(1200px_800px_at_20%-10%,#eff6ff,transparent_60%),_radial-gradient(900px_600px_at_110%-20%,#e8f0ff,transparent_55%),_#f7faff]">
 
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <!-- CONTAINER UTAMA: HEADER, KONTEN, GRAFIK, DAN FOOTER MEMILIKI LEBAR YANG SAMA -->
+    <div id="app" class="min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col">
 
-        <!-- Brand -->
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl grid place-items-center text-white shadow-lg">
-              <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
-            </div>
-            <div>
-              <h1 class="text-[clamp(18px,2.1vw,22px)] tracking-wide font-semibold">
-                ULBIParkir • Sistem QR
-              </h1>
-              <p class="text-xs text-slate-500 mt-0.5">Pengelolaan parkir kampus cepat, aman, terintegrasi.</p>
-            </div>
-          </div>
+        <!-- ================= HEADER / NAVIGASI ================= -->
+        <header class="sticky top-0 z-20 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-4 sm:px-6 py-3 shadow-card backdrop-blur-md saturate-125">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
 
-          <!-- Tombol Burger (Checkbox Hack) -->
-          <label for="menu-toggle" class="md:hidden text-blue-900 text-3xl cursor-pointer">
-            <i class="bx bx-menu-alt-right"></i>
-          </label>
-        </div>
+                <!-- BRAND -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl grid place-items-center overflow-hidden">
+                            <img
+                                src="{{ url_for('static', filename='image/ulbi.png') }}"
+                                alt="Logo ULBI"
+                                class="w-full h-full object-contain"
+                            >
+                        </div>
 
-        <!-- Checkbox Hidden -->
-        <input type="checkbox" id="menu-toggle" class="peer hidden">
+                        <div>
+                            <h1 class="text-[clamp(18px,2.1vw,22px)] tracking-wide font-semibold">
+                                ULBIParkir • Sistem QR
+                            </h1>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Pengelolaan parkir kampus cepat, aman, terintegrasi.
+                            </p>
+                        </div>
+                    </div>
 
-        <!-- Navigasi -->
-        <nav class="max-md:hidden peer-checked:max-md:block">
-          <ul
-            class="bg-blue-50 md:bg-transparent border md:border-none border-blue-100 rounded-xl md:rounded-full p-3 md:p-1 flex flex-col md:flex-row gap-2 md:gap-1 text-sm font-semibold">
-
-            <!-- Dashboard: semua role -->
-            <li>
-              <a data-tab href="{{ url_for('dashboard.index') }}"
-                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                <i class='bx bx-home-smile text-lg'></i>
-                <span>Dashboard</span>
-              </a>
-            </li>
-            <!-- Profile: semua role -->
-            <li>
-              <a data-tab href="{{ url_for('dashboard.profile') }}"
-                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                <i class='bx bx-user-circle text-lg'></i>
-                <span>Profile</span>
-              </a>
-            </li>
-
-            <!-- Grafik Harian -->
-            <li>
-              <a data-tab href="{{ url_for('dashboard.grafik_harian') }}"
-                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                <i class='bx bx-line-chart text-lg'></i>
-                <span>Grafik Harian</span>
-              </a>
-            </li>
-
-            <!-- Akses Per Jam -->
-            <li>
-              <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}"
-                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                <i class='bx bx-time-five text-lg'></i>
-                <span>Akses Per Jam</span>
-              </a>
-            </li>
-
-            <!-- Laporan Bulanan -->
-            <li>
-              <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}"
-                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                <i class='bx bx-file text-lg'></i>
-                <span>Laporan Bulanan</span>
-              </a>
-            </li>
-
-            <!-- Notifikasi -->
-            <div class="relative">
-              <button id="notifBtn"
-                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2 relative">
-                <i class="bx bxs-bell text-lg"></i>
-
-                <!-- Badge jumlah notifikasi -->
-                <span id="notifCount"
-                  class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-4 w-4 flex items-center justify-center">
-                  0
-                </span>
-              </button>
-
-              <!-- DROPDOWN NOTIFIKASI -->
-              <div id="notifDropdown"
-                class="hidden absolute right-0 mt-2 w-72 bg-white border border-blue-100 rounded-xl shadow-lg z-50">
-                <!-- Header -->
-                <div class="px-4 py-2 font-semibold text-blue-900 border-b">
-                  Notifikasi
+                    <!-- TOMBOL MENU MOBILE -->
+                    <label for="menu-toggle" class="md:hidden text-blue-900 text-3xl cursor-pointer">
+                        <i class="bx bx-menu-alt-right"></i>
+                    </label>
                 </div>
 
-                <!-- List Notifikasi (diisi realtime.js) -->
-                <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
-              </div>
+                <input type="checkbox" id="menu-toggle" class="peer hidden">
+
+                <!-- NAVIGASI -->
+                <nav class="max-md:hidden peer-checked:max-md:block" id="nav-menu">
+                    <ul class="bg-blue-50 md:bg-transparent border md:border-none border-blue-100 rounded-xl md:rounded-full p-3 md:p-1 flex flex-col md:flex-row gap-2 md:gap-1 text-sm font-semibold">
+
+                        <li>
+                            <a data-tab href="{{ url_for('dashboard.index') }}"
+                               class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class="bx bx-home-smile text-lg"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a data-tab href="{{ url_for('dashboard.profile') }}"
+                               class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class="bx bx-user-circle text-lg"></i>
+                                <span>Profile</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}"
+                               class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class="bx bx-line-chart text-lg"></i>
+                                <span>Grafik Harian</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}"
+                               class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class="bx bx-time-five text-lg"></i>
+                                <span>Akses Per Jam</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}"
+                               class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
+                                <i class="bx bx-file text-lg"></i>
+                                <span>Laporan Bulanan</span>
+                            </a>
+                        </li>
+
+                        <!-- NOTIFIKASI -->
+                        <li class="relative">
+                            <button id="notifBtn"
+                                    type="button"
+                                    class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2 relative">
+                                <i class="bx bxs-bell text-lg"></i>
+                                <span id="notifCount"
+                                      class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-4 w-4 items-center justify-center">
+                                    0
+                                </span>
+                            </button>
+
+                            <div id="notifDropdown"
+                                 class="hidden absolute right-0 mt-2 w-72 max-w-[90vw] bg-white border border-blue-100 rounded-xl shadow-lg z-50">
+                                <div class="px-4 py-2 font-semibold text-blue-900 border-b">
+                                    Notifikasi
+                                </div>
+                                <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
+                            </div>
+                        </li>
+
+                    </ul>
+                </nav>
             </div>
+        </header>
 
-          </ul>
-        </nav>
+        <!-- ================= KONTEN UTAMA ================= -->
+        <main class="mt-4 flex-1 grid content-start gap-6">
 
-      </div>
-    </header>
+            <!-- STATISTIK -->
+            <section class="space-y-6">
 
-    <main class="mt-4 grid gap-4">
-      <section class="space-y-6">
-        <!-- ================= STATISTICS ================= -->
-        <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
 
-          <!-- Total Scan -->
-          <article
-            class="bg-gradient-to-b from-white to-blue-400/30 border border-blue-100 rounded-[18px] p-5 shadow-card">
-            <p class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-1">
-              Total Scan Hari Ini
-            </p>
-            <p id="total-scan" class="text-[clamp(28px,4vw,36px)] font-extrabold text-blue-900">0</p>
-          </article>
+                    <article class="bg-gradient-to-b from-white to-blue-400/30 border border-blue-100 rounded-[18px] p-5 shadow-card">
+                        <p class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-1">
+                            Total Scan Hari Ini
+                        </p>
+                        <p id="total-scan" class="text-[clamp(28px,4vw,36px)] font-extrabold text-blue-900">0</p>
+                    </article>
 
-          <!-- Masuk -->
-          <article
-            class="bg-gradient-to-b from-white to-green-400/30 border border-green-100 rounded-[18px] p-5 shadow-card">
-            <p class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-1">
-              Kendaraan Masuk
-            </p>
-            <p id="scan-masuk" class="text-[clamp(28px,4vw,36px)] font-extrabold text-green-700">0</p>
-          </article>
+                    <article class="bg-gradient-to-b from-white to-green-400/30 border border-green-100 rounded-[18px] p-5 shadow-card">
+                        <p class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-1">
+                            Kendaraan Masuk
+                        </p>
+                        <p id="scan-masuk" class="text-[clamp(28px,4vw,36px)] font-extrabold text-green-700">0</p>
+                    </article>
 
-          <!-- Keluar -->
-          <article
-            class="bg-gradient-to-b from-white to-orange-400/30 border border-orange-100 rounded-[18px] p-5 shadow-card">
-            <p class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-1">
-              Kendaraan Keluar
-            </p>
-            <p id="scan-keluar" class="text-[clamp(28px,4vw,36px)] font-extrabold text-orange-700">0</p>
-          </article>
+                    <article class="bg-gradient-to-b from-white to-orange-400/30 border border-orange-100 rounded-[18px] p-5 shadow-card">
+                        <p class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-1">
+                            Kendaraan Keluar
+                        </p>
+                        <p id="scan-keluar" class="text-[clamp(28px,4vw,36px)] font-extrabold text-orange-700">0</p>
+                    </article>
 
-          <!-- Invalid -->
-          <article
-            class="bg-gradient-to-b from-white to-red-400/30 border border-red-100 rounded-[18px] p-5 shadow-card">
-            <p class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-1">
-              Scan Ditolak
-            </p>
-            <p id="scan-invalid" class="text-[clamp(28px,4vw,36px)] font-extrabold text-red-700">0</p>
-          </article>
+                    <article class="bg-gradient-to-b from-white to-red-400/30 border border-red-100 rounded-[18px] p-5 shadow-card">
+                        <p class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-1">
+                            Scan Ditolak
+                        </p>
+                        <p id="scan-invalid" class="text-[clamp(28px,4vw,36px)] font-extrabold text-red-700">0</p>
+                    </article>
 
-        </div>
+                </div>
 
-        <!-- ================= LOG + RIWAYAT ================= -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- LOG AKTIVITAS DAN RIWAYAT -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-          <!-- ===== LOG AKTIVITAS (KIRI – KECIL) ===== -->
-          <article class="bg-white p-4 rounded-xl shadow lg:col-span-1 h-fit">
+                    <article class="bg-white border border-blue-100 p-4 rounded-xl shadow-card lg:col-span-1 h-fit">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h3 class="font-bold text-sm text-gray-700">Log Aktivitas</h3>
+                                <p id="system-status" class="mt-1 text-sm font-semibold text-slate-500 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+                                    Menunggu perangkat…
+                                </p>
+                            </div>
+                        </div>
 
-            <div class="flex justify-between items-start mb-3">
-              <div>
-                <h3 class="font-bold text-sm text-gray-700">Log Aktivitas</h3>
+                        <div id="activity-log" class="space-y-4 text-sm">
+                            <!-- Diisi oleh realtime.js -->
+                        </div>
+                    </article>
 
-                <!-- STATUS SISTEM (DARI SOCKET.IO) -->
-                <p id="system-status" class="mt-1 text-sm font-semibold text-slate-500 flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
-                  Menunggu perangkat…
+                    <article class="bg-white border border-blue-100 rounded-[18px] shadow-card lg:col-span-2">
+                        <div class="px-5 pt-5 pb-3 text-[13px] font-bold uppercase tracking-wide text-slate-500">
+                            Riwayat Parkir Hari Ini
+                        </div>
+
+                        <div class="overflow-auto rounded-b-[18px] border-t border-blue-100/60 max-h-[360px]">
+                            <table class="w-full text-sm">
+                                <thead class="sticky top-0 bg-blue-50 text-blue-900">
+                                    <tr>
+                                        <th class="text-left px-3 py-3">Waktu</th>
+                                        <th class="text-left px-3 py-3">Status</th>
+                                        <th class="text-left px-3 py-3">NPM</th>
+                                        <th class="text-left px-3 py-3">Nama</th>
+                                        <th class="text-left px-3 py-3">Durasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="riwayat-body">
+                                    <!-- Diisi oleh JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+
+                </div>
+            </section>
+
+            <!-- GRAFIK: SEKARANG DI DALAM CONTAINER #app DAN MAIN -->
+            <section class="w-full min-w-0 bg-white border border-blue-100 rounded-[18px] p-5 shadow-card">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-5">
+                    <div>
+                        <h3 id="judulGrafik" class="font-bold text-blue-900 text-base">
+                            Grafik Akses Harian
+                        </h3>
+                        <p class="text-sm text-slate-500 mt-1">
+                            Perbandingan jumlah kendaraan masuk dan keluar setiap hari.
+                        </p>
+                    </div>
+                </div>
+
+               <div class="relative w-full h-[350px]">
+    <canvas id="grafikHarian" role="img"
+            aria-label="Grafik perbandingan kendaraan masuk dan keluar setiap hari"></canvas>
+</div>
+            </section>
+
+        </main>
+
+        <!-- ================= FOOTER ================= -->
+        <footer class="w-full mt-6 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-5 sm:px-6 py-4 shadow-card text-sm text-slate-500">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                <p>
+                    &copy; 2026 <span class="font-semibold text-blue-900">ULBIParkir</span>.
                 </p>
-              </div>
-
-              
+                <p class="text-xs text-slate-400">
+                    Universitas Logistik dan Bisnis Internasional
+                </p>
             </div>
+        </footer>
 
-            <!-- LOG REALTIME MASUK DI SINI -->
-            <div id="activity-log" class="space-y-4 text-sm">
-              <!-- diisi JS -->
-            </div>
+    <!-- LIBRARY DAN SCRIPT -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
 
-          </article>
-
-
-          <!--  TABEL RIWAYAT -->
-          <article class="bg-white border border-blue-100 rounded-[18px] shadow-card lg:col-span-2">
-
-            <div class="px-5 pt-5 pb-3 text-[13px] font-bold uppercase tracking-wide text-slate-500">
-              Riwayat Parkir Hari Ini
-            </div>
-
-            <div class="overflow-auto rounded-b-[18px] border-t border-blue-100/60 max-h-[360px]">
-              <table class="w-full text-sm">
-                <thead class="sticky top-0 bg-blue-50 text-blue-900">
-                  <tr>
-                    <th class="text-left px-3 py-3">Waktu</th>
-                    <th class="text-left px-3 py-3">Status</th>
-                    <th class="text-left px-3 py-3">NPM</th>
-                    <th class="text-left px-3 py-3">Nama</th>
-                    <th class="text-left px-3 py-3">Durasi</th>
-                  </tr>
-                </thead>
-
-                <tbody id="riwayat-body">
-
-                </tbody>
-              </table>
-            </div>
-          </article>
-        </div>
-      </section>
-      
-    </main>
-  </div>
-
-  <!-- FOOTER STICKY SESUAI DASHBOARD -->
-  <footer
-    class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 bg-gradient-to-br from-white to-blue-100 border border-blue-100 rounded-t-[18px] px-6 py-4 shadow-card text-sm text-slate-500 flex flex-col sm:flex-row sm:justify-between items-center gap-2">
-    <div>
-      &copy; 2025 <span class="font-semibold text-blue-900">ULBIParkir</span>. Semua hak cipta dilindungi.
-    </div>
-
-  </footer>
-  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-  <script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
-</body>
-
+  </body>
 </html>

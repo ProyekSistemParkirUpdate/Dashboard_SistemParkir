@@ -317,14 +317,19 @@
 
             </section>
         </main>
+        <!-- ================= FOOTER ================= -->
+        <footer class="w-full mt-6 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-5 sm:px-6 py-4 shadow-card text-sm text-slate-500">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                <p>
+                    &copy; 2026 <span class="font-semibold text-blue-900">ULBIParkir</span>.
+                </p>
+                <p class="text-xs text-slate-400">
+                    Universitas Logistik dan Bisnis Internasional
+                </p>
+            </div>
+        </footer>
     </div>
-    <footer
-        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6  bg-gradient-to-br from-white to-blue-100 border border-blue-100 rounded-t-[18px] px-6 py-4 shadow-card text-sm text-slate-500 flex flex-col sm:flex-row sm:justify-between items-center gap-2">
-        <div>
-            &copy; 2025 <span class="font-semibold text-blue-900">ULBIParkir</span>. Semua hak cipta dilindungi.
-        </div>
-
-    </footer>
+     
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
     <script src="{{ url_for('static', filename='js/scripts.js') }}"></script>

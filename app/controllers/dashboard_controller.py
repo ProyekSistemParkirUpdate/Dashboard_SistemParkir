@@ -136,7 +136,15 @@ def logout():
 @login_required
 def index():
     logs = ParkirLog.objects.order_by("-waktu_masuk")[:20]
-    return render_template("index.html", logs=logs)
+
+    role = session.get("role")
+
+    return render_template(
+        "index.html",
+        logs=logs,
+        is_admin=(role == "admin"),
+        is_petugas=(role == "petugas")
+    )
 
 
 
