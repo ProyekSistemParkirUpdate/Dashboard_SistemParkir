@@ -1,10 +1,21 @@
-from flask import Blueprint, jsonify, session, request, Response, current_app
+from flask import Blueprint, jsonify, session, request, Response, current_app, send_file
 import csv
 import io
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.units import mm
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+
+from calendar import monthrange
+from xml.sax.saxutils import escape
+
 from functools import wraps
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from mongoengine.queryset.visitor import Q
+
 
 from app.models.parkir_model import ParkirModel
 from app.models.db_models import ParkirLog
@@ -824,3 +835,311 @@ def dashboard_hourly():
         jsonify({"success": False, "message": str(e), "error_type": type(e).__name__}),
         500,
     )
+
+
+@api_bp.route("/laporan-bulanan/pdf", methods=["GET"])
+@api_login_required
+def laporan_bulanan_pdf():
+    try:
+        # ==========================================
+        # 1. AMBIL PARAMETER BULAN DAN TAHUN
+        # ==========================================
+
+        bulan_param = request.args.get("bulan", "").strip()
+        tahun_param = request.args.get("tahun", "").strip()
+
+        try:
+            bulan = int(bulan_param)
+            tahun = int(tahun_param)
+        except (TypeError, ValueError):
+            return (
+                jsonify(
+                    {"success": False, "message": "Bulan dan tahun harus berupa angka."}
+                ),
+                400,
+            )
+
+        if bulan < 1 or bulan > 12:
+            return (
+                jsonify(
+                    {"success": False, "message": "Bulan harus antara 1 sampai 12."}
+                ),
+                400,
+            )
+
+        if tahun < 2020 or tahun > 2100:
+            return (
+                jsonify({"success": False, "message": "Tahun laporan tidak valid."}),
+                400,
+            )
+
+        # ==========================================
+        # 2. TENTUKAN RENTANG TANGGAL WIB
+        # ==========================================
+
+        tanggal_awal = datetime(tahun, bulan, 1).date()
+
+        hari_terakhir = monthrange(tahun, bulan)[1]
+
+        tanggal_akhir = datetime(tahun, bulan, hari_terakhir).date()
+
+        start_datetime = tanggal_wib_ke_utc(tanggal_awal)
+
+        end_datetime = tanggal_wib_ke_utc(tanggal_akhir + timedelta(days=1))
+
+        # ==========================================
+        # 3. AMBIL DATA DARI MONGODB
+        # ==========================================
+
+        query = Q(waktu_masuk__gte=start_datetime, waktu_masuk__lt=end_datetime) | Q(
+            waktu_keluar__gte=start_datetime, waktu_keluar__lt=end_datetime
+        )
+
+        logs = ParkirLog.objects(query).order_by("-waktu_masuk")
+
+        data_logs = list(logs)
+
+        total_masuk = sum(
+            1
+            for log in data_logs
+            if log.waktu_masuk and start_datetime <= log.waktu_masuk < end_datetime
+        )
+
+        total_keluar = sum(
+            1
+            for log in data_logs
+            if log.waktu_keluar and start_datetime <= log.waktu_keluar < end_datetime
+        )
+
+        # ==========================================
+        # 4. PERSIAPAN DOKUMEN PDF
+        # ==========================================
+
+        buffer = io.BytesIO()
+
+        pdf = SimpleDocTemplate(
+            buffer,
+            pagesize=landscape(A4),
+            rightMargin=15 * mm,
+            leftMargin=15 * mm,
+            topMargin=15 * mm,
+            bottomMargin=15 * mm,
+        )
+
+        styles = getSampleStyleSheet()
+
+        judul_style = ParagraphStyle(
+            "JudulLaporan",
+            parent=styles["Title"],
+            fontSize=17,
+            leading=22,
+            alignment=TA_CENTER,
+            textColor=colors.HexColor("#1E3A5F"),
+        )
+
+        subjudul_style = ParagraphStyle(
+            "SubJudulLaporan",
+            parent=styles["Normal"],
+            fontSize=10,
+            alignment=TA_CENTER,
+            textColor=colors.grey,
+        )
+
+        isi_style = ParagraphStyle(
+            "IsiTabel", parent=styles["Normal"], fontSize=7, leading=9, wordWrap="CJK"
+        )
+
+        elements = []
+
+        nama_bulan = [
+            "Januari",
+            "Februari",
+            "Maret",
+            "April",
+            "Mei",
+            "Juni",
+            "Juli",
+            "Agustus",
+            "September",
+            "Oktober",
+            "November",
+            "Desember",
+        ]
+
+        # ==========================================
+        # 5. JUDUL DAN INFORMASI LAPORAN
+        # ==========================================
+
+        elements.append(Paragraph("LAPORAN AKSES PARKIR", judul_style))
+
+        elements.append(Spacer(1, 5))
+
+        elements.append(
+            Paragraph(
+                f"ULBIParkir - Periode {nama_bulan[bulan - 1]} {tahun}", subjudul_style
+            )
+        )
+
+        elements.append(Spacer(1, 15))
+
+        # ==========================================
+        # 6. RINGKASAN LAPORAN
+        # ==========================================
+
+        ringkasan_data = [
+            ["Total Kendaraan Masuk", "Total Kendaraan Keluar", "Total Data Riwayat"],
+            [str(total_masuk), str(total_keluar), str(len(data_logs))],
+        ]
+
+        ringkasan = Table(ringkasan_data, colWidths=[80 * mm, 80 * mm, 80 * mm])
+
+        ringkasan.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A5F")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("BACKGROUND", (0, 1), (-1, 1), colors.HexColor("#EFF6FF")),
+                    ("TEXTCOLOR", (0, 1), (-1, 1), colors.HexColor("#1E3A5F")),
+                    ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 9),
+                    ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("BOX", (0, 0), (-1, -1), 0.5, colors.grey),
+                    ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.grey),
+                    ("TOPPADDING", (0, 0), (-1, -1), 8),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ]
+            )
+        )
+
+        elements.append(ringkasan)
+        elements.append(Spacer(1, 18))
+
+        # ==========================================
+        # 7. TABEL RIWAYAT PARKIR
+        # ==========================================
+
+        header = [
+            "No",
+            "Nomor",
+            "NPM",
+            "Nama",
+            "Waktu Masuk (WIB)",
+            "Waktu Keluar (WIB)",
+            "Status",
+            "Durasi",
+        ]
+
+        table_data = [header]
+
+        for nomor, log in enumerate(data_logs, start=1):
+
+            waktu_masuk = (
+                utc_ke_wib(log.waktu_masuk).strftime("%d-%m-%Y %H:%M:%S")
+                if log.waktu_masuk
+                else "-"
+            )
+
+            waktu_keluar = (
+                utc_ke_wib(log.waktu_keluar).strftime("%d-%m-%Y %H:%M:%S")
+                if log.waktu_keluar
+                else "-"
+            )
+
+            if log.waktu_masuk and log.waktu_keluar:
+                total_detik = max(
+                    0, int((log.waktu_keluar - log.waktu_masuk).total_seconds())
+                )
+
+                jam = total_detik // 3600
+                menit = (total_detik % 3600) // 60
+
+                durasi = f"{jam}j {menit}m"
+            else:
+                durasi = "-"
+
+            table_data.append(
+                [
+                    str(nomor),
+                    Paragraph(escape(str(log.nomor or "-")), isi_style),
+                    Paragraph(escape(str(log.npm or "-")), isi_style),
+                    Paragraph(escape(str(log.nama or "-")), isi_style),
+                    waktu_masuk,
+                    waktu_keluar,
+                    str(log.status or "-"),
+                    durasi,
+                ]
+            )
+
+        tabel = Table(
+            table_data,
+            colWidths=[
+                10 * mm,
+                22 * mm,
+                25 * mm,
+                43 * mm,
+                37 * mm,
+                37 * mm,
+                20 * mm,
+                20 * mm,
+            ],
+            repeatRows=1,
+        )
+
+        tabel.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A5F")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 7),
+                    ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+                    (
+                        "ROWBACKGROUNDS",
+                        (0, 1),
+                        (-1, -1),
+                        [colors.white, colors.HexColor("#F1F5F9")],
+                    ),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ]
+            )
+        )
+
+        elements.append(tabel)
+
+        # ==========================================
+        # 8. GENERATE PDF
+        # ==========================================
+
+        pdf.build(elements)
+
+        buffer.seek(0)
+
+        nama_file = f"laporan_parkir_{tahun}_{bulan:02d}.pdf"
+
+        return send_file(
+            buffer,
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name=nama_file,
+        )
+
+    except Exception as e:
+        import traceback
+
+        traceback.print_exc()
+
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Gagal membuat laporan PDF.",
+                    "error": str(e),
+                }
+            ),
+            500,
+        )
