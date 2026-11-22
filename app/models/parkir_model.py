@@ -1,10 +1,10 @@
 # app/models/parkir_model.py
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from werkzeug.security import check_password_hash
 from app.models.db_models import User, ParkirLog
 from bson import ObjectId
-
+from zoneinfo import ZoneInfo
 
 class ParkirModel:
 
@@ -150,46 +150,65 @@ class ParkirModel:
     # ==================================================
     # STATISTIK DASHBOARD (TANPA SLOT)
     # ==================================================
-    @staticmethod
-    def get_dashboard_stats():
-        now = datetime.utcnow()
-        start_today = datetime(now.year, now.month, now.day)
-        end_today = start_today + timedelta(days=1)
 
-        # Kendaraan yang sedang parkir
-        sedang_di_dalam = ParkirLog.objects(
-            status="masuk", waktu_keluar__exists=False
-        ).count()
 
-        # Total scan hari ini
-        total_scan_hari_ini = ParkirLog.objects(
-            waktu_masuk__gte=start_today, waktu_masuk__lt=end_today
-        ).count()
+@staticmethod
+def get_dashboard_stats():
+    """
+    Statistik dashboard berdasarkan zona waktu WIB.
+    Data waktu di MongoDB tetap disimpan dalam UTC.
+    """
+    zona_wib = ZoneInfo("Asia/Jakarta")
+    # Ambil tanggal hari ini berdasarkan WIB
+    tanggal_sekarang = datetime.now(zona_wib).date()
+    # Batas awal dan akhir hari WIB
+    start_wib = datetime.combine(tanggal_sekarang, datetime.min.time(), tzinfo=zona_wib)
+    end_wib = start_wib + timedelta(days=1)
+    # Konversi batas WIB menjadi UTC naive
+    start_today = start_wib.astimezone(timezone.utc).replace(tzinfo=None)
+    end_today = end_wib.astimezone(timezone.utc).replace(tzinfo=None)
 
-        # Rata-rata durasi parkir hari ini (yang sudah keluar)
-        logs_today = ParkirLog.objects(
-            waktu_keluar__gte=start_today, waktu_keluar__lt=end_today
-        )
+    # Kendaraan yang sedang parkir
+    sedang_di_dalam = ParkirLog.objects(
+        status="masuk", waktu_keluar__exists=False
+    ).count()
 
-        total_detik = 0
-        n = 0
-        for log in logs_today:
-            if log.waktu_masuk and log.waktu_keluar:
-                delta = log.waktu_keluar - log.waktu_masuk
-                total_detik += int(delta.total_seconds())
+    # Total sesi masuk hari ini berdasarkan WIB
+    total_scan_hari_ini = ParkirLog.objects(
+        waktu_masuk__gte=start_today, waktu_masuk__lt=end_today
+    ).count()
+
+    # Data kendaraan yang keluar hari ini berdasarkan WIB
+    logs_today = ParkirLog.objects(
+        waktu_keluar__gte=start_today, waktu_keluar__lt=end_today
+    )
+
+    total_detik = 0
+    n = 0
+
+    for log in logs_today:
+        if log.waktu_masuk and log.waktu_keluar:
+            delta = log.waktu_keluar - log.waktu_masuk
+            durasi_detik = int(delta.total_seconds())
+
+            if durasi_detik >= 0:
+                total_detik += durasi_detik
                 n += 1
 
-        avg_detik = total_detik // n if n else 0
-        jam = avg_detik // 3600
-        menit = (avg_detik % 3600) // 60
-        rata_rata_str = f"{jam}j {menit}m" if n else "—"
+    # Rata-rata durasi parkir
+    avg_detik = total_detik // n if n else 0
 
-        return {
-            "sedang_di_dalam": sedang_di_dalam,
-            "total_scan_hari_ini": total_scan_hari_ini,
-            "rata_rata_str": rata_rata_str,
-            "avg_detik": avg_detik,
-        }
+    jam = avg_detik // 3600
+    menit = (avg_detik % 3600) // 60
+
+    rata_rata_str = f"{jam}j {menit}m" if n else "—"
+
+    return {
+        "sedang_di_dalam": sedang_di_dalam,
+        "total_scan_hari_ini": total_scan_hari_ini,
+        "rata_rata_str": rata_rata_str,
+        "avg_detik": avg_detik,
+    }
 
     # ============================
     # VALIDASI QR (UNTUK MQTT)

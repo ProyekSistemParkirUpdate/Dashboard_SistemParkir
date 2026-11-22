@@ -318,35 +318,132 @@
 
     </div>
 
-    <script>
-        /*
-         * Sambungkan kedua tombol ke endpoint ekspor Flask
-         * setelah menyesuaikan URL dengan route di dashboard_controller.py.
-         */
-        const formLaporan = document.getElementById("formLaporan");
+<script>
+    const formLaporan = document.getElementById("formLaporan");
 
-        document.getElementById("btnCSV").addEventListener("click", function () {
-            const bulan = document.getElementById("bulan").value;
-            const tahun = document.getElementById("tahun").value;
+    // ==========================================
+    // 1. DOWNLOAD LAPORAN CSV
+    // ==========================================
 
-            if (!formLaporan.reportValidity()) return;
+    document.getElementById("btnCSV").addEventListener("click", async function () {
 
-            // Ganti URL ini sesuai endpoint CSV Flask yang sudah tersedia.
-            window.location.href =
-                `/laporan-bulanan/csv?bulan=${bulan}&tahun=${tahun}`;
-        });
+        const bulan = document.getElementById("bulan").value;
+        const tahun = document.getElementById("tahun").value;
 
-        document.getElementById("btnPDF").addEventListener("click", function () {
-            const bulan = document.getElementById("bulan").value;
-            const tahun = document.getElementById("tahun").value;
+        if (!formLaporan.reportValidity()) return;
 
-            if (!formLaporan.reportValidity()) return;
+        const tombol = this;
+        const isiAwal = tombol.innerHTML;
 
-            // Ganti URL ini sesuai endpoint PDF Flask yang sudah tersedia.
-            window.location.href =
-                `/laporan-bulanan/pdf?bulan=${bulan}&tahun=${tahun}`;
-        });
-    </script>
+        try {
+            tombol.disabled = true;
+            tombol.innerHTML = "Memproses CSV...";
 
+            // Tentukan tanggal awal dan akhir bulan
+            const startDate = `${tahun}-${String(bulan).padStart(2, "0")}-01`;
+
+            const hariTerakhir = new Date(
+                Number(tahun),
+                Number(bulan),
+                0
+            ).getDate();
+
+            const endDate =
+                `${tahun}-${String(bulan).padStart(2, "0")}-${hariTerakhir}`;
+
+            // Siapkan parameter API
+            const params = new URLSearchParams({
+                start_date: startDate,
+                end_date: endDate
+            });
+
+            // Panggil endpoint export CSV
+            const response = await fetch(
+                `/api/v1/riwayat/export?${params.toString()}`,
+                {
+                    method: "GET",
+                    credentials: "same-origin",
+                    headers: {
+                        "Accept": "text/csv"
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    `Gagal mengunduh CSV. HTTP ${response.status}`
+                );
+            }
+
+            const contentType =
+                response.headers.get("content-type") || "";
+
+            console.log("HTTP Status:", response.status);
+            console.log("Content-Type:", contentType);
+            console.log(
+                "Content-Disposition:",
+                response.headers.get("content-disposition")
+            );
+
+            if (!contentType.toLowerCase().includes("csv")) {
+                throw new Error(
+                    "Format respons bukan CSV: " + contentType
+                );
+            }
+
+            // Ambil file
+            const blob = await response.blob();
+
+            if (blob.size === 0) {
+                throw new Error("File CSV kosong.");
+            }
+
+            // Buat proses unduhan
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download =
+                `laporan_parkir_${tahun}_${String(bulan).padStart(2, "0")}.csv`;
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => {
+                window.URL.revokeObjectURL(url);
+            }, 1000);
+
+            console.log("CSV berhasil diunduh.");
+
+        } catch (error) {
+            console.error("Error export CSV:", error);
+            alert(error.message || "Gagal mengunduh laporan CSV.");
+
+        } finally {
+            tombol.disabled = false;
+            tombol.innerHTML = isiAwal;
+        }
+    });
+
+
+    // ==========================================
+    // 2. DOWNLOAD LAPORAN PDF
+    // ==========================================
+
+    document.getElementById("btnPDF").addEventListener("click", function () {
+
+        const bulan = document.getElementById("bulan").value;
+        const tahun = document.getElementById("tahun").value;
+
+        if (!formLaporan.reportValidity()) return;
+
+        window.location.href =
+            `/laporan-bulanan/pdf?bulan=${bulan}&tahun=${tahun}`;
+    });
+
+</script>
+
+<script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
 </body>
 </html>

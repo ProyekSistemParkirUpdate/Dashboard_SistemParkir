@@ -13,4 +13,4 @@ def run_mqtt(app):
 
 if __name__ == "__main__":
     threading.Thread(target=run_mqtt, args=(app,), daemon=True).start()
-    socketio.run(app, debug=True, use_reloader=False)
+    socketio.run(app, debug=True, use_reloader=False) 
