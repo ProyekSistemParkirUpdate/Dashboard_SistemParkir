@@ -1,222 +1,244 @@
 
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}" type="image/png">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/grafik-harian-page.css') }}">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <title>Laporan Akses Bulanan - ULBIParkir</title>
 
     <style>
-        body {
-            background:
-                radial-gradient(1200px 800px at 20% -10%, #eff6ff, transparent 60%),
-                radial-gradient(900px 600px at 110% -20%, #e8f0ff, transparent 55%),
-                #f7faff;
+        .laporan-content {
+            min-width: 0;
         }
 
-        .shadow-card {
-            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.05);
+        .laporan-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .laporan-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(30, 64, 175, 0.08);
+        }
+
+        .laporan-form {
+            min-width: 0;
+        }
+
+        .laporan-form select,
+        .laporan-form input {
+            box-sizing: border-box;
+            width: 100%;
+        }
+
+        .laporan-button {
+            min-height: 48px;
+        }
+
+        @media (max-width: 640px) {
+            .laporan-button {
+                width: 100%;
+            }
         }
     </style>
 </head>
 
-<body class="text-slate-900">
-<div id="toastContainer" class="toast-container"></div>
-    <div class="min-h-screen max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+<body class="bg-slate-50 text-slate-900">
+<div id="app" class="app-shell">
 
-        <!-- HEADER -->
-        <header
-            class="sticky top-0 z-20 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-4 sm:px-6 py-3 shadow-card backdrop-blur-md saturate-125">
-        
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        
-                <!-- Brand -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl grid place-items-center text-white shadow-lg">
-                            <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
-                        </div>
-                        <div>
-                            <h1 class="text-[clamp(18px,2.1vw,22px)] tracking-wide font-semibold">
-                                ULBIParkir • Sistem QR
-                            </h1>
-                            <p class="text-xs text-slate-500 mt-0.5">Pengelolaan parkir kampus cepat, aman, terintegrasi.</p>
-                        </div>
-                    </div>
-        
-                    <!-- Tombol Burger (Checkbox Hack) -->
-                    <label for="menu-toggle" class="md:hidden text-blue-900 text-3xl cursor-pointer">
-                        <i class="bx bx-menu-alt-right"></i>
-                    </label>
+    <aside id="app-sidebar" class="app-sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-logo">
+                <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
+            </div>
+
+            <div class="sidebar-brand-text">
+                <h1>ULBIParkir</h1>
+                <p>Sistem Parkir Kampus</p>
+            </div>
+        </div>
+
+        <div class="sidebar-section-label">MENU UTAMA</div>
+
+        <nav class="sidebar-nav" aria-label="Navigasi utama">
+            <a data-tab href="{{ url_for('dashboard.index') }}" class="sidebar-link">
+                <i class="bx bx-home-smile"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.profile') }}" class="sidebar-link">
+                <i class="bx bx-user-circle"></i>
+                <span>Profile</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}" class="sidebar-link">
+                <i class="bx bx-line-chart"></i>
+                <span>Grafik Harian</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}" class="sidebar-link">
+                <i class="bx bx-time-five"></i>
+                <span>Akses Per Jam</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}" class="sidebar-link active" aria-current="page">
+                <i class="bx bx-file"></i>
+                <span>Laporan Bulanan</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link">
+                <i class="bx bx-cog"></i>
+                <span>Pengaturan</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('dashboard.logout') }}" class="sidebar-action logout-link">
+                <i class="bx bx-log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-area">
+
+        <header class="topbar">
+            <div class="topbar-left">
+                <button
+                    type="button"
+                    id="sidebar-show"
+                    class="icon-button"
+                    aria-label="Sembunyikan sidebar"
+                    title="Sembunyikan atau tampilkan sidebar"
+                    aria-expanded="true"
+                >
+                    <i class="bx bx-menu"></i>
+                </button>
+
+                <div>
+                    <h2>Laporan Bulanan</h2>
+                    <p>Rekap aktivitas parkir kampus</p>
                 </div>
-        
-                <!-- Checkbox Hidden -->
-                <input type="checkbox" id="menu-toggle" class="peer hidden">
-        
-                <!-- Navigasi -->
-                <nav class="max-md:hidden peer-checked:max-md:block">
-                    <ul
-                        class="bg-blue-50 md:bg-transparent border md:border-none border-blue-100 rounded-xl md:rounded-full p-3 md:p-1 flex flex-col md:flex-row gap-2 md:gap-1 text-sm font-semibold">
-        
-                        <!-- Dashboard: semua role -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.index') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-home-smile text-lg'></i>
-                                <span>Dashboard</span>
-                            </a>
-                        </li>
-                        <!-- Profile: semua role -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.profile') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-user-circle text-lg'></i>
-                                <span>Profile</span>
-                            </a>
-                        </li>
-        
-                        <!-- Grafik Harian -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-line-chart text-lg'></i>
-                                <span>Grafik Harian</span>
-                            </a>
-                        </li>
-        
-                        <!-- Akses Per Jam -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-time-five text-lg'></i>
-                                <span>Akses Per Jam</span>
-                            </a>
-                        </li>
-        
-                        <!-- Laporan Bulanan -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-file text-lg'></i>
-                                <span>Laporan Bulanan</span>
-                            </a>
-                        </li>
-        
-                        <!-- Notifikasi -->
-                        <div class="relative">
-                            <button id="notifBtn"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2 relative">
-                                <i class="bx bxs-bell text-lg"></i>
-        
-                                <!-- Badge jumlah notifikasi -->
-                                <span id="notifCount"
-                                    class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-4 w-4 flex items-center justify-center">
-                                    0
-                                </span>
-                            </button>
-        
-                            <!-- DROPDOWN NOTIFIKASI -->
-                            <div id="notifDropdown"
-                                class="hidden absolute right-0 mt-2 w-72 bg-white border border-blue-100 rounded-xl shadow-lg z-50">
-                                <!-- Header -->
-                                <div class="px-4 py-2 font-semibold text-blue-900 border-b">
-                                    Notifikasi
-                                </div>
-        
-                                <!-- List Notifikasi (diisi realtime.js) -->
-                                <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
-                            </div>
-                        </div>
-        
-                    </ul>
-                </nav>
-        
+            </div>
+
+            <div class="topbar-right">
+                <div class="notification-wrap">
+                    <button
+                        id="notifBtn"
+                        type="button"
+                        class="notification-button"
+                        aria-label="Notifikasi"
+                    >
+                        <i class="bx bxs-bell"></i>
+                        <span id="notifCount" class="hidden">0</span>
+                    </button>
+
+                    <div id="notifDropdown" class="notification-dropdown hidden">
+                        <div class="notification-heading">Notifikasi</div>
+                        <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
+                    </div>
+                </div>
+
+                <div class="topbar-user">
+                    <span class="user-avatar">
+                        <i class="bx bx-user"></i>
+                    </span>
+
+                    <span class="user-label">
+                        {{ session.get('username', 'Admin') }}
+                    </span>
+                </div>
             </div>
         </header>
-        <!-- KONTEN -->
-        <main class="mt-6 space-y-6">
 
-            <!-- JUDUL -->
-            <section>
-                <h2 class="text-2xl font-bold text-blue-900">
-                    Laporan Akses Bulanan
-                </h2>
+        <main class="dashboard-content grafik-page laporan-content">
 
-                <p class="text-sm text-slate-500 mt-1">
-                    Unduh rekap aktivitas parkir berdasarkan bulan dan tahun.
-                </p>
-            </section>
+            <section class="page-heading">
+                <div>
+                    <p class="page-eyebrow">ANALISIS DATA PARKIR</p>
 
-            <!-- INFORMASI -->
-            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <h2>Laporan Akses Bulanan</h2>
 
-                <article class="bg-gradient-to-b from-white to-blue-400/30 border border-blue-100 rounded-[18px] p-5 shadow-card">
-                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
-                        Periode Laporan
-                    </p>
-
-                    <p class="text-xl font-bold text-blue-900 mt-2">
-                        Bulanan
-                    </p>
-                </article>
-
-                <article class="bg-gradient-to-b from-white to-green-400/30 border border-green-100 rounded-[18px] p-5 shadow-card">
-                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
-                        Format Ekspor
-                    </p>
-
-                    <p class="text-xl font-bold text-green-700 mt-2">
-                        CSV
-                    </p>
-                </article>
-
-                <article class="bg-gradient-to-b from-white to-orange-400/30 border border-orange-100 rounded-[18px] p-5 shadow-card">
-                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
-                        Dokumen Laporan
-                    </p>
-
-                    <p class="text-xl font-bold text-orange-700 mt-2">
-                        PDF
-                    </p>
-                </article>
-
-            </section>
-
-            <!-- FORM LAPORAN -->
-            <section class="bg-white border border-blue-100 rounded-[18px] p-5 sm:p-7 shadow-card">
-
-                <div class="mb-6">
-                    <h3 class="text-lg font-bold text-blue-900">
-                        <i class="bx bx-file-blank"></i>
-                        Ekspor Laporan Parkir
-                    </h3>
-
-                    <p class="text-sm text-slate-500 mt-1">
-                        Pilih bulan dan tahun untuk menghasilkan laporan aktivitas parkir.
+                    <p>
+                        Rekap aktivitas parkir berdasarkan bulan dan tahun.
                     </p>
                 </div>
 
-                <form id="formLaporan" class="space-y-5">
+                <div class="heading-icon">
+                    <i class="bx bx-file"></i>
+                </div>
+            </section>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <section class="stats-grid">
+                <article class="stat-card stat-total laporan-card">
+                    <div class="stat-card-top">
+                        <span>Periode Laporan</span>
 
-                        <!-- BULAN -->
-                        <div>
-                            <label for="bulan"
-                                   class="block text-sm font-semibold text-slate-700 mb-2">
-                                Pilih Bulan
-                            </label>
+                        <span class="stat-icon">
+                            <i class="bx bx-calendar"></i>
+                        </span>
+                    </div>
 
-                            <select id="bulan" name="bulan" required
-                                    class="w-full border border-blue-200 rounded-xl px-4 py-3 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                    <h3>Bulanan</h3>
+                    <p>Rekap berdasarkan periode</p>
+                </article>
 
+                <article class="stat-card stat-masuk laporan-card">
+                    <div class="stat-card-top">
+                        <span>Format Ekspor</span>
+
+                        <span class="stat-icon">
+                            <i class="bx bx-spreadsheet"></i>
+                        </span>
+                    </div>
+
+                    <h3>CSV</h3>
+                    <p>Untuk pengolahan data</p>
+                </article>
+
+                <article class="stat-card stat-keluar laporan-card">
+                    <div class="stat-card-top">
+                        <span>Dokumen Laporan</span>
+
+                        <span class="stat-icon">
+                            <i class="bx bxs-file-pdf"></i>
+                        </span>
+                    </div>
+
+                    <h3>PDF</h3>
+                    <p>Untuk dokumentasi laporan</p>
+                </article>
+            </section>
+
+            <section class="filter-card">
+                <div class="section-title">
+                    <span class="section-icon">
+                        <i class="bx bx-file-blank"></i>
+                    </span>
+
+                    <div>
+                        <h3>Ekspor Laporan Parkir</h3>
+
+                        <p>
+                            Pilih bulan dan tahun untuk menghasilkan
+                            laporan aktivitas parkir.
+                        </p>
+                    </div>
+                </div>
+
+                <form id="formLaporan" class="laporan-form">
+                    <div class="filter-grid">
+                        <div class="filter-field">
+                            <label for="bulan">Pilih Bulan</label>
+
+                            <select id="bulan" name="bulan" required>
                                 <option value="1">Januari</option>
                                 <option value="2">Februari</option>
                                 <option value="3">Maret</option>
@@ -229,96 +251,163 @@
                                 <option value="10" selected>Oktober</option>
                                 <option value="11">November</option>
                                 <option value="12">Desember</option>
-
                             </select>
                         </div>
 
-                        <!-- TAHUN -->
-                        <div>
-                            <label for="tahun"
-                                   class="block text-sm font-semibold text-slate-700 mb-2">
-                                Pilih Tahun
-                            </label>
+                        <div class="filter-field">
+                            <label for="tahun">Pilih Tahun</label>
 
-                            <input type="number"
-                                   id="tahun"
-                                   name="tahun"
-                                   value="2026"
-                                   min="2020"
-                                   max="2100"
-                                   required
-                                   class="w-full border border-blue-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                            <input
+                                type="number"
+                                id="tahun"
+                                name="tahun"
+                                value="2026"
+                                min="2020"
+                                max="2100"
+                                required
+                            >
                         </div>
-
                     </div>
 
-                    <!-- TOMBOL DOWNLOAD -->
-                    <div class="flex flex-col sm:flex-row gap-3 pt-3">
-
-                        <button type="button"
-                                id="btnCSV"
-                                class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-3 rounded-xl transition flex items-center justify-center gap-2">
-
-                            <i class="bx bx-download text-xl"></i>
+                    <div class="flex flex-col sm:flex-row gap-3 pt-5">
+                        <button
+                            type="button"
+                            id="btnCSV"
+                            class="btn-primary laporan-button flex-1"
+                        >
+                            <i class="bx bx-download"></i>
                             Unduh Laporan CSV
-
                         </button>
 
-                        <button type="button"
-                                id="btnPDF"
-                                class="flex-1 bg-slate-700 hover:bg-slate-800 text-white font-semibold px-5 py-3 rounded-xl transition flex items-center justify-center gap-2">
-
-                            <i class="bx bxs-file-pdf text-xl"></i>
+                        <button
+                            type="button"
+                            id="btnPDF"
+                            class="btn-secondary laporan-button flex-1"
+                        >
+                            <i class="bx bxs-file-pdf"></i>
                             Unduh Laporan PDF
-
                         </button>
-
                     </div>
-
                 </form>
-
             </section>
 
-            <!-- KETERANGAN -->
-            <section class="bg-blue-50 border border-blue-100 rounded-[18px] p-5">
-
-                <div class="flex gap-3 items-start">
-
-                    <i class="bx bx-info-circle text-2xl text-blue-600"></i>
-
+            <section class="chart-card">
+                <div class="chart-card-heading">
                     <div>
-                        <h3 class="font-semibold text-blue-900">
-                            Keterangan Laporan
-                        </h3>
+                        <p class="chart-eyebrow">INFORMASI LAPORAN</p>
 
-                        <p class="text-sm text-slate-600 mt-1">
-                            Laporan berisi rekap aktivitas kendaraan masuk dan keluar
-                            berdasarkan tanggal pada bulan dan tahun yang dipilih.
-                            File CSV dapat digunakan untuk pengolahan data lebih lanjut,
-                            sedangkan PDF digunakan sebagai dokumen laporan.
+                        <h3>Keterangan Laporan</h3>
+
+                        <p>
+                            Penjelasan mengenai hasil ekspor data parkir.
                         </p>
                     </div>
 
+                    <span class="chart-heading-icon">
+                        <i class="bx bx-info-circle"></i>
+                    </span>
                 </div>
 
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    Laporan berisi rekap aktivitas kendaraan masuk
+                    dan keluar berdasarkan tanggal pada bulan dan
+                    tahun yang dipilih. File CSV dapat digunakan
+                    untuk pengolahan data lebih lanjut, sedangkan
+                    PDF digunakan sebagai dokumen laporan.
+                </p>
             </section>
 
-        </main>
+            <div id="toastContainer" class="toast-container"></div>
 
-        <!-- ================= FOOTER ================= -->
-        <footer class="w-full mt-6 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-5 sm:px-6 py-4 shadow-card text-sm text-slate-500">
-            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-                <p>
-                    &copy; 2026 <span class="font-semibold text-blue-900">ULBIParkir</span>.
-                </p>
-                <p class="text-xs text-slate-400">
-                    Universitas Logistik dan Bisnis Internasional
-                </p>
+            <div
+                id="toastNotification"
+                class="fixed top-24 right-5 z-50 hidden max-w-sm w-[calc(100%-2rem)] bg-white border border-slate-200 rounded-xl shadow-lg p-4 transition-all duration-300"
+            >
+                <div class="flex items-start gap-3">
+                    <div id="toastIcon" class="text-2xl">
+                        <i class="bx bx-loader-alt bx-spin text-blue-600"></i>
+                    </div>
+
+                    <div class="flex-1">
+                        <h4 id="toastTitle" class="font-semibold text-slate-800">
+                            Memproses
+                        </h4>
+
+                        <p id="toastMessage" class="text-sm text-slate-500 mt-1">
+                            Mohon tunggu sebentar.
+                        </p>
+                    </div>
+                </div>
             </div>
-        </footer>
 
+            <footer class="dashboard-footer">
+                <p>&copy; 2026 <strong>ULBIParkir</strong>.</p>
+                <p>Universitas Logistik dan Bisnis Internasional</p>
+            </footer>
+
+        </main>
     </div>
+</div>
 
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
 <script src="{{ url_for('static', filename='js/laporan_bulanan.js') }}"></script>
+
+<script>
+(() => {
+    const app = document.getElementById('app');
+    const toggleButton = document.getElementById('sidebar-show');
+    const storageKey = 'ulbiparkir-sidebar-hidden';
+
+    if (!app || !toggleButton) return;
+
+    function setSidebarHidden(hidden) {
+        app.classList.toggle('sidebar-hidden', hidden);
+
+        toggleButton.setAttribute(
+            'aria-expanded',
+            hidden ? 'false' : 'true'
+        );
+
+        toggleButton.setAttribute(
+            'aria-label',
+            hidden ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'
+        );
+
+        toggleButton.setAttribute(
+            'title',
+            hidden ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'
+        );
+
+        try {
+            localStorage.setItem(storageKey, hidden ? '1' : '0');
+        } catch (error) {}
+    }
+
+    toggleButton.addEventListener('click', () => {
+        const hidden = app.classList.contains('sidebar-hidden');
+        setSidebarHidden(!hidden);
+    });
+
+    try {
+        setSidebarHidden(localStorage.getItem(storageKey) === '1');
+    } catch (error) {
+        setSidebarHidden(false);
+    }
+
+    document.addEventListener('click', event => {
+        if (
+            window.matchMedia('(max-width: 760px)').matches &&
+            !app.classList.contains('sidebar-hidden') &&
+            !event.target.closest('#app-sidebar') &&
+            !event.target.closest('#sidebar-show')
+        ) {
+            setSidebarHidden(true);
+        }
+    });
+})();
+</script>
+
 </body>
 </html>

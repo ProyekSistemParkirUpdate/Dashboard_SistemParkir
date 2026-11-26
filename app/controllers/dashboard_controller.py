@@ -184,9 +184,6 @@ def profile():
     )
 
 
-# ============================================================
-# UPDATE PROFIL SENDIRI
-# ============================================================
 @dashboard_bp.route("/profile/update", methods=["POST"])
 @login_required
 def update_profile():
@@ -216,9 +213,6 @@ def update_profile():
     return redirect(url_for("dashboard.profile"))
 
 
-# ============================================================
-# UPDATE USER LAIN (ADMIN SAJA)
-# ============================================================
 @dashboard_bp.route("/users/<user_id>/update", methods=["POST"])
 @login_required
 @role_required("admin")
@@ -258,9 +252,6 @@ def update_user(user_id):
     return redirect(url_for("dashboard.profile"))
 
 
-# ============================================================
-# DELETE USER (ADMIN)
-# ============================================================
 @dashboard_bp.route("/delete_user/<user_id>")
 @login_required
 @role_required("admin")
@@ -305,9 +296,17 @@ def api_riwayat_parkir():
 
     return jsonify(data)
 
-@dashboard_bp.route('/grafik-harian')
+@dashboard_bp.route("/grafik-harian")
+@login_required
 def grafik_harian():
-    return render_template('grafik_harian.html')
+    current_user = User.objects(
+        username=session.get("username")
+    ).first()
+
+    return render_template(
+        "grafik_harian.html",
+        current_user=current_user
+    )
 
 
 @dashboard_bp.route('/akses-per-jam')
@@ -318,4 +317,23 @@ def akses_per_jam():
 @dashboard_bp.route('/laporan-bulanan')
 def laporan_bulanan():
     return render_template('laporan_bulanan.html')
+
+
+@dashboard_bp.route("/pengaturan")
+@login_required
+def pengaturan():
+    current_user = ParkirModel.get_user_by_id(session["user_id"])
+
+    if not current_user:
+        session.clear()
+        flash("Silakan login kembali.", "warning")
+        return redirect(url_for("dashboard.login"))
+
+    return render_template(
+        "pengaturan.html",
+        current_user=current_user,
+        is_admin=(current_user.role == "admin"),
+        is_petugas=(current_user.role == "petugas")
+    )
+
 

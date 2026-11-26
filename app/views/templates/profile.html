@@ -1,338 +1,437 @@
+
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}" type="image/png">
-    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <title>Sistem Parkir ULBI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar-layout.css') }}">
+
+    <title>Profile - ULBIParkir</title>
+
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
-<body
-    class="bg-slate-50 text-slate-900 [background:radial-gradient(1200px_800px_at_20%-10%,#eff6ff,transparent_60%),_radial-gradient(900px_600px_at_110%-20%,#e8f0ff,transparent_55%),_#f7faff]">
+<body>
+<div id="app" class="app-shell">
 
-    <div class="min-h-screen flex flex-col max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" id="app">
+    <aside id="app-sidebar" class="app-sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-logo">
+                <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
+            </div>
 
-        <header
-            class="sticky top-0 z-20 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-4 sm:px-6 py-3 shadow-card backdrop-blur-md saturate-125">
-        
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        
-                <!-- Brand -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl grid place-items-center text-white shadow-lg">
-                            <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
-                        </div>
-                        <div>
-                            <h1 class="text-[clamp(18px,2.1vw,22px)] tracking-wide font-semibold">
-                                ULBIParkir • Sistem QR
-                            </h1>
-                            <p class="text-xs text-slate-500 mt-0.5">Pengelolaan parkir kampus cepat, aman, terintegrasi.</p>
-                        </div>
-                    </div>
-        
-                    <!-- Tombol Burger (Checkbox Hack) -->
-                    <label for="menu-toggle" class="md:hidden text-blue-900 text-3xl cursor-pointer">
-                        <i class="bx bx-menu-alt-right"></i>
-                    </label>
+            <div class="sidebar-brand-text">
+                <h1>ULBIParkir</h1>
+                <p>Sistem Parkir Kampus</p>
+            </div>
+        </div>
+
+        <div class="sidebar-section-label">MENU UTAMA</div>
+
+        <nav class="sidebar-nav" aria-label="Navigasi utama">
+            <a data-tab href="{{ url_for('dashboard.index') }}" class="sidebar-link">
+                <i class="bx bx-home-smile"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.profile') }}" class="sidebar-link active" aria-current="page">
+                <i class="bx bx-user-circle"></i>
+                <span>Profile</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}" class="sidebar-link">
+                <i class="bx bx-line-chart"></i>
+                <span>Grafik Harian</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}" class="sidebar-link">
+                <i class="bx bx-time-five"></i>
+                <span>Akses Per Jam</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}" class="sidebar-link">
+                <i class="bx bx-file"></i>
+                <span>Laporan Bulanan</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link">
+                <i class="bx bx-cog"></i>
+                <span>Pengaturan</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('dashboard.logout') }}" class="sidebar-action logout-link">
+                <i class="bx bx-log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-area">
+
+        <header class="topbar">
+            <div class="topbar-left">
+                <button
+                    type="button"
+                    id="sidebar-toggle"
+                    class="icon-button"
+                    aria-label="Sembunyikan sidebar"
+                    aria-expanded="true"
+                    title="Sembunyikan atau tampilkan sidebar">
+                    <i class="bx bx-menu"></i>
+                </button>
+
+                <div>
+                    <h2>Profile</h2>
+                    <p>Informasi akun dan pengelolaan pengguna ULBIParkir</p>
                 </div>
-        
-                <!-- Checkbox Hidden -->
-                <input type="checkbox" id="menu-toggle" class="peer hidden">
-        
-                <!-- Navigasi -->
-                <nav class="max-md:hidden peer-checked:max-md:block">
-                    <ul
-                        class="bg-blue-50 md:bg-transparent border md:border-none border-blue-100 rounded-xl md:rounded-full p-3 md:p-1 flex flex-col md:flex-row gap-2 md:gap-1 text-sm font-semibold">
-        
-                        <!-- Dashboard: semua role -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.index') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-home-smile text-lg'></i>
-                                <span>Dashboard</span>
-                            </a>
-                        </li>
-                        <!-- Profile: semua role -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.profile') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-user-circle text-lg'></i>
-                                <span>Profile</span>
-                            </a>
-                        </li>
-        
-                        <!-- Grafik Harian -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-line-chart text-lg'></i>
-                                <span>Grafik Harian</span>
-                            </a>
-                        </li>
-        
-                        <!-- Akses Per Jam -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-time-five text-lg'></i>
-                                <span>Akses Per Jam</span>
-                            </a>
-                        </li>
-        
-                        <!-- Laporan Bulanan -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-file text-lg'></i>
-                                <span>Laporan Bulanan</span>
-                            </a>
-                        </li>
-        
-                        <!-- Notifikasi -->
-                        <div class="relative">
-                            <button id="notifBtn"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2 relative">
-                                <i class="bx bxs-bell text-lg"></i>
-        
-                                <!-- Badge jumlah notifikasi -->
-                                <span id="notifCount"
-                                    class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-4 w-4 flex items-center justify-center">
-                                    0
-                                </span>
-                            </button>
-        
-                            <!-- DROPDOWN NOTIFIKASI -->
-                            <div id="notifDropdown"
-                                class="hidden absolute right-0 mt-2 w-72 bg-white border border-blue-100 rounded-xl shadow-lg z-50">
-                                <!-- Header -->
-                                <div class="px-4 py-2 font-semibold text-blue-900 border-b">
-                                    Notifikasi
-                                </div>
-        
-                                <!-- List Notifikasi (diisi realtime.js) -->
-                                <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
-                            </div>
-                        </div>
-        
-                    </ul>
-                </nav>
-        
+            </div>
+
+            <div class="topbar-right">
+                <div class="notification-wrap">
+                    <button id="notifBtn" type="button" class="notification-button" aria-label="Notifikasi">
+                        <i class="bx bxs-bell"></i>
+                        <span id="notifCount" class="hidden">0</span>
+                    </button>
+
+                    <div id="notifDropdown" class="notification-dropdown hidden">
+                        <div class="notification-heading">Notifikasi</div>
+                        <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
+                    </div>
+                </div>
+
+                <div class="topbar-user">
+                    <span class="user-avatar">
+                        <i class="bx bx-user"></i>
+                    </span>
+                    <span class="user-label">{{ current_user.username }}</span>
+                </div>
             </div>
         </header>
 
-        <!-- FLASH MESSAGE -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-        <div class="mt-4 mb-2 space-y-2">
-            {% for category, msg in messages %}
-            <div class="px-4 py-2 rounded text-sm
-                {% if category == 'success' %}bg-green-100 text-green-700
-                {% elif category == 'error' %}bg-red-100 text-red-700
-                {% else %}bg-blue-100 text-blue-700{% endif %}">
-                {{ msg }}
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-        {% endwith %}
+        <main class="dashboard-content profile-content">
 
-
-        <!-- MAIN CONTENT -->
-        <main class="mt-4 grid gap-4">
-
-            <section>
-                <div class="grid gap-4 lg:grid-cols-[.9fr_1.1fr]">
-
-                    <!-- PROFILE INFO -->
-                    <article
-                        class="bg-gradient-to-b from-white to-blue-50/30 border border-blue-100 rounded-[18px] p-5 shadow-card text-center">
-
-                        <div class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-3">
-                            Profil Pengguna
-                        </div>
-
-                        <div class="flex flex-col items-center gap-3">
-
-                            <div
-                                class="w-28 h-28 rounded-full border border-blue-200 shadow bg-white grid place-items-center text-blue-600 font-bold text-3xl">
-                                {{ current_user.username[:2].upper() }}
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack">
+                        {% for category, msg in messages %}
+                            <div class="flash-message
+                                {% if category == 'success' %}flash-success
+                                {% elif category == 'error' %}flash-error
+                                {% else %}flash-info{% endif %}">
+                                {{ msg }}
                             </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
 
-                            <p class="text-lg font-bold">{{ current_user.username }}</p>
-                            <p class="text-sm text-slate-500">{{ current_user.email }}</p>
-                            <p class="text-xs text-slate-400">Role: {{ current_user.role|capitalize }}</p>
+            <section class="profile-grid">
 
-                            <a href="{{ url_for('dashboard.logout') }}"
-                                class="mt-3 w-36 py-2 bg-red-600 text-white rounded-xl hover:bg-red-700">
-                                Logout
-                            </a>
-                        </div>
-
-                    </article>
-
-
-                    <!-- EDIT PROFILE FORM -->
-                    <article
-                        class="bg-gradient-to-b from-white to-blue-50/30 border border-blue-100 rounded-[18px] p-5 shadow-card">
-
-                        <div class="text-[13px] font-bold uppercase tracking-wide text-slate-500 mb-3">
-                            Edit Profil Saya
-                        </div>
-
-                        <form action="{{ url_for('dashboard.update_profile') }}" method="POST"
-                            class="grid gap-4 md:grid-cols-2">
-
-                            <label class="grid gap-1">
-                                <span class="font-bold text-blue-900 text-sm">Username</span>
-                                <input type="text" name="username" value="{{ current_user.username }}"
-                                    class="p-3 rounded-xl border border-blue-200 bg-white" required>
-                            </label>
-
-                            <label class="grid gap-1">
-                                <span class="font-bold text-blue-900 text-sm">Email</span>
-                                <input type="email" name="email" value="{{ current_user.email }}"
-                                    class="p-3 rounded-xl border border-blue-200 bg-white" required>
-                            </label>
-
-                            <label class="grid gap-1 md:col-span-2">
-                                <span class="font-bold text-blue-900 text-sm">Role</span>
-                                <input type="text" value="{{ current_user.role }}" disabled
-                                    class="p-3 rounded-xl border border-gray-200 bg-gray-100 text-gray-500">
-                            </label>
-
-                            <label class="grid gap-1 md:col-span-2">
-                                <span class="font-bold text-blue-900 text-sm">Password Baru (opsional)</span>
-                                <input type="password" name="password" placeholder="Kosongkan jika tidak diganti"
-                                    class="p-3 rounded-xl border border-blue-200 bg-white">
-                            </label>
-
-                            <div class="flex justify-end md:col-span-2">
-                                <button type="submit"
-                                    class="px-5 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700">
-                                    Simpan Perubahan
-                                </button>
-                            </div>
-
-                        </form>
-                    </article>
-
-                </div>
-
-
-                <!-- USER LIST (ADMIN / PETUGAS) -->
-                {% if users %}
-                <article class="bg-white border border-blue-100 rounded-[18px] shadow-card mt-6">
-
-                    <div class="px-5 pt-5 pb-3 text-[13px] font-bold uppercase tracking-wide text-slate-500">
-                        {% if is_admin %}
-                        Daftar Semua Pengguna
-                        {% else %}
-                        Daftar Petugas
-                        {% endif %}
+                <article class="content-card profile-summary-card">
+                    <div class="profile-avatar">
+                        {{ current_user.username[:2].upper() }}
                     </div>
 
-                    <div class="overflow-auto border-t border-blue-100">
-                        <table class="w-full text-sm">
-                            <thead class="bg-blue-50 text-blue-900">
-                                <tr>
-                                    <th class="px-3 py-3 text-left">Username</th>
-                                    <th class="px-3 py-3 text-left">Email</th>
-                                    <th class="px-3 py-3 text-left">Role</th>
-                                    {% if is_admin %}
-                                    <th class="px-3 py-3 text-left">Aksi</th>
-                                    {% endif %}
-                                </tr>
-                            </thead>
+                    <span class="profile-role-badge">
+                        <i class="bx bx-shield-quarter"></i>
+                        {{ current_user.role|capitalize }}
+                    </span>
 
-                            <tbody>
-                                {% for user in users %}
-                                <tr class="odd:bg-white even:bg-blue-50/30 hover:bg-blue-50">
+                    <h3 class="profile-name">{{ current_user.username }}</h3>
+                    <p class="profile-email">{{ current_user.email }}</p>
 
-                                    {% if is_admin %}
-                                    <!-- ADMIN CAN EDIT -->
-                                    <form action="{{ url_for('dashboard.update_user', user_id=user.id) }}" method="POST"
-                                        class="contents">
+                    <div class="profile-info-list">
+                        <div class="profile-info-row">
+                            <span>
+                                <i class="bx bx-user"></i>
+                                Username
+                            </span>
+                            <strong>{{ current_user.username }}</strong>
+                        </div>
 
-                                        <td class="px-3 py-3">
-                                            <input type="text" name="username" value="{{ user.username }}"
-                                                class="px-2 py-1 w-full rounded border border-blue-200 bg-white">
-                                        </td>
+                        <div class="profile-info-row">
+                            <span>
+                                <i class="bx bx-envelope"></i>
+                                Email
+                            </span>
+                            <strong>{{ current_user.email }}</strong>
+                        </div>
 
-                                        <td class="px-3 py-3">
-                                            <input type="email" name="email" value="{{ user.email }}"
-                                                class="px-2 py-1 w-full rounded border border-blue-200 bg-white">
-                                        </td>
-
-                                        <td class="px-3 py-3">
-                                            <select name="role"
-                                                class="px-2 py-1 w-full rounded border border-blue-200 bg-white">
-                                                <option value="petugas" {% if user.role=='petugas' %}selected{% endif
-                                                    %}>Petugas</option>
-                                                <option value="admin" {% if user.role=='admin' %}selected{% endif %}>
-                                                    Admin</option>
-                                            </select>
-                                        </td>
-
-                                        <td class="px-3 py-3">
-                                            <div class="flex gap-2">
-                                                <button type="submit"
-                                                    class="px-3 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700 text-xs">
-                                                    Simpan
-                                                </button>
-
-                                                {% if user.id != current_user.id %}
-                                                <a href="{{ url_for('dashboard.delete_user', user_id=user.id) }}"
-                                                    class="px-3 py-1 rounded bg-red-500 text-white hover:bg-red-600 text-xs"
-                                                    onclick="return confirm('Yakin ingin menghapus user ini?')">
-                                                    Hapus
-                                                </a>
-                                                {% else %}
-                                                <span class="text-xs text-gray-400">(Akun Anda)</span>
-                                                {% endif %}
-                                            </div>
-                                        </td>
-
-                                    </form>
-
-                                    {% else %}
-                                    <!-- PETUGAS VIEW ONLY -->
-                                    <td class="px-3 py-3">{{ user.username }}</td>
-                                    <td class="px-3 py-3">{{ user.email }}</td>
-                                    <td class="px-3 py-3">{{ user.role|capitalize }}</td>
-                                    {% endif %}
-
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-
-                        </table>
+                        <div class="profile-info-row">
+                            <span>
+                                <i class="bx bx-id-card"></i>
+                                Role akun
+                            </span>
+                            <strong>{{ current_user.role|capitalize }}</strong>
+                        </div>
                     </div>
                 </article>
-                {% endif %}
+
+                <article class="content-card profile-edit-card">
+                    <div class="card-heading">
+                        <div>
+                            <h3>Edit Profil Saya</h3>
+                            <p class="card-subtitle">
+                                Perbarui informasi akun yang sedang digunakan.
+                            </p>
+                        </div>
+
+                        <span class="profile-heading-icon">
+                            <i class="bx bx-edit-alt"></i>
+                        </span>
+                    </div>
+
+                    <form
+                        action="{{ url_for('dashboard.update_profile') }}"
+                        method="POST"
+                        class="profile-form">
+
+                        <label class="profile-field">
+                            <span>Username</span>
+                            <input
+                                type="text"
+                                name="username"
+                                value="{{ current_user.username }}"
+                                required>
+                        </label>
+
+                        <label class="profile-field">
+                            <span>Email</span>
+                            <input
+                                type="email"
+                                name="email"
+                                value="{{ current_user.email }}"
+                                required>
+                        </label>
+
+                        <label class="profile-field">
+                            <span>Role</span>
+                            <input
+                                type="text"
+                                value="{{ current_user.role|capitalize }}"
+                                disabled>
+
+                            <small>
+                                Role akun hanya dapat diubah oleh admin melalui daftar pengguna.
+                            </small>
+                        </label>
+
+                        <label class="profile-field">
+                            <span>Password Baru <em>(opsional)</em></span>
+                            <input
+                                type="password"
+                                name="password"
+                                placeholder="Kosongkan jika tidak ingin mengganti password">
+                        </label>
+
+                        <div class="profile-form-actions">
+                            <button type="submit" class="primary-button">
+                                <i class="bx bx-save"></i>
+                                Simpan Perubahan
+                            </button>
+                        </div>
+                    </form>
+                </article>
 
             </section>
-        </main>
-        <!-- ================= FOOTER ================= -->
-        <footer class="w-full mt-6 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-5 sm:px-6 py-4 shadow-card text-sm text-slate-500">
-            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-                <p>
-                    &copy; 2026 <span class="font-semibold text-blue-900">ULBIParkir</span>.
-                </p>
-                <p class="text-xs text-slate-400">
-                    Universitas Logistik dan Bisnis Internasional
-                </p>
-            </div>
-        </footer>
-    </div>
-     
-    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-    <script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
-</body>
 
+            {% if users %}
+            <section class="content-card users-card">
+
+                <div class="card-heading">
+                    <div>
+                        <h3>
+                            {% if is_admin %}
+                                Daftar Semua Pengguna
+                            {% else %}
+                                Daftar Petugas
+                            {% endif %}
+                        </h3>
+
+                        <p class="card-subtitle">
+                            {% if is_admin %}
+                                Kelola informasi akun dan hak akses pengguna sistem.
+                            {% else %}
+                                Informasi pengguna yang tersedia pada sistem.
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <span class="profile-heading-icon">
+                        <i class="bx bx-group"></i>
+                    </span>
+                </div>
+
+                <div class="users-table-wrap">
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                {% if is_admin %}
+                                    <th>Aksi</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                {% if is_admin %}
+
+                                <form
+                                    id="update-user-{{ user.id }}"
+                                    action="{{ url_for('dashboard.update_user', user_id=user.id) }}"
+                                    method="POST">
+                                </form>
+
+                                <td>
+                                    <input
+                                        form="update-user-{{ user.id }}"
+                                        type="text"
+                                        name="username"
+                                        value="{{ user.username }}"
+                                        required>
+                                </td>
+
+                                <td>
+                                    <input
+                                        form="update-user-{{ user.id }}"
+                                        type="email"
+                                        name="email"
+                                        value="{{ user.email }}"
+                                        required>
+                                </td>
+
+                                <td>
+                                    <select
+                                        form="update-user-{{ user.id }}"
+                                        name="role">
+
+                                        <option
+                                            value="petugas"
+                                            {% if user.role == 'petugas' %}selected{% endif %}>
+                                            Petugas
+                                        </option>
+
+                                        <option
+                                            value="admin"
+                                            {% if user.role == 'admin' %}selected{% endif %}>
+                                            Admin
+                                        </option>
+                                    </select>
+                                </td>
+
+                                <td>
+                                    <div class="user-action-group">
+                                        <button
+                                            form="update-user-{{ user.id }}"
+                                            type="submit"
+                                            class="table-save-button">
+                                            Simpan
+                                        </button>
+
+                                        {% if user.id != current_user.id %}
+                                        <a
+                                            href="{{ url_for('dashboard.delete_user', user_id=user.id) }}"
+                                            class="table-delete-button"
+                                            onclick="return confirm('Yakin ingin menghapus user ini?')">
+                                            Hapus
+                                        </a>
+                                        {% else %}
+                                        <span class="current-account-label">
+                                            Akun Anda
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+
+                                {% else %}
+
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.email }}</td>
+                                <td>{{ user.role|capitalize }}</td>
+
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+            {% endif %}
+
+            <footer class="dashboard-footer">
+                <p>&copy; 2026 <strong>ULBIParkir</strong>.</p>
+                <p>Universitas Logistik dan Bisnis Internasional</p>
+            </footer>
+
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
+
+<script>
+(() => {
+    const app = document.getElementById('app');
+    const toggleButton = document.getElementById('sidebar-toggle');
+
+    function setSidebarHidden(hidden) {
+        app.classList.toggle('sidebar-hidden', hidden);
+
+        toggleButton.setAttribute(
+            'aria-expanded',
+            hidden ? 'false' : 'true'
+        );
+
+        toggleButton.setAttribute(
+            'aria-label',
+            hidden ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'
+        );
+
+        try {
+            localStorage.setItem(
+                'ulbiparkir-sidebar-hidden',
+                hidden ? '1' : '0'
+            );
+        } catch (error) {}
+    }
+
+    toggleButton.addEventListener('click', () => {
+        const isHidden = app.classList.contains('sidebar-hidden');
+        setSidebarHidden(!isHidden);
+    });
+
+    try {
+        const savedState = localStorage.getItem('ulbiparkir-sidebar-hidden');
+        setSidebarHidden(savedState === '1');
+    } catch (error) {
+        setSidebarHidden(false);
+    }
+
+    document.addEventListener('click', (event) => {
+        if (
+            window.matchMedia('(max-width: 760px)').matches &&
+            !app.classList.contains('sidebar-hidden') &&
+            !event.target.closest('#app-sidebar') &&
+            !event.target.closest('#sidebar-toggle')
+        ) {
+            setSidebarHidden(true);
+        }
+    });
+})();
+</script>
+
+</body>
 </html>

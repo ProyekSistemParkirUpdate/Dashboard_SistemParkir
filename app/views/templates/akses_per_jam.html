@@ -1,201 +1,223 @@
 
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}" type="image/png">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/grafik-harian-page.css') }}">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
 
     <title>Akses Per Jam - ULBIParkir</title>
 
     <style>
-        body {
-            background:
-                radial-gradient(1200px 800px at 20% -10%, #eff6ff, transparent 60%),
-                radial-gradient(900px 600px at 110% -20%, #e8f0ff, transparent 55%),
-                #f7faff;
+        .akses-page {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
         }
 
-        .shadow-card {
-            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.05);
+        .akses-chart-container {
+            position: relative;
+            width: 100%;
+            height: 360px;
+        }
+
+        .akses-info-card {
+            padding: 20px 23px;
+            border: 1px solid #dbeafe;
+            border-radius: 18px;
+            background: #eff6ff;
+        }
+
+        @media (max-width: 640px) {
+            .akses-chart-container {
+                height: 290px;
+            }
+
+            .akses-info-card {
+                padding: 17px;
+            }
         }
     </style>
 </head>
 
-<body class="text-slate-900">
+<body class="bg-slate-50 text-slate-900">
+<div id="app" class="app-shell">
 
-    <div class="min-h-screen max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <aside id="app-sidebar" class="app-sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-logo">
+                <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
+            </div>
 
-        <!-- HEADER -->
-        <header
-            class="sticky top-0 z-20 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-4 sm:px-6 py-3 shadow-card backdrop-blur-md saturate-125">
-        
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        
-                <!-- Brand -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl grid place-items-center text-white shadow-lg">
-                            <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
-                        </div>
-                        <div>
-                            <h1 class="text-[clamp(18px,2.1vw,22px)] tracking-wide font-semibold">
-                                ULBIParkir • Sistem QR
-                            </h1>
-                            <p class="text-xs text-slate-500 mt-0.5">Pengelolaan parkir kampus cepat, aman, terintegrasi.</p>
-                        </div>
-                    </div>
-        
-                    <!-- Tombol Burger (Checkbox Hack) -->
-                    <label for="menu-toggle" class="md:hidden text-blue-900 text-3xl cursor-pointer">
-                        <i class="bx bx-menu-alt-right"></i>
-                    </label>
+            <div class="sidebar-brand-text">
+                <h1>ULBIParkir</h1>
+                <p>Sistem Parkir Kampus</p>
+            </div>
+        </div>
+
+        <div class="sidebar-section-label">MENU UTAMA</div>
+
+        <nav class="sidebar-nav" aria-label="Navigasi utama">
+            <a data-tab href="{{ url_for('dashboard.index') }}" class="sidebar-link">
+                <i class="bx bx-home-smile"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.profile') }}" class="sidebar-link">
+                <i class="bx bx-user-circle"></i>
+                <span>Profile</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}" class="sidebar-link">
+                <i class="bx bx-line-chart"></i>
+                <span>Grafik Harian</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}" class="sidebar-link active" aria-current="page">
+                <i class="bx bx-time-five"></i>
+                <span>Akses Per Jam</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}" class="sidebar-link">
+                <i class="bx bx-file"></i>
+                <span>Laporan Bulanan</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link">
+                <i class="bx bx-cog"></i>
+                <span>Pengaturan</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('dashboard.logout') }}" class="sidebar-action logout-link">
+                <i class="bx bx-log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-area">
+
+        <header class="topbar">
+            <div class="topbar-left">
+                <button
+                    type="button"
+                    id="sidebar-show"
+                    class="icon-button"
+                    aria-label="Sembunyikan sidebar"
+                    title="Sembunyikan atau tampilkan sidebar"
+                    aria-expanded="true"
+                >
+                    <i class="bx bx-menu"></i>
+                </button>
+
+                <div>
+                    <h2>Akses Per Jam</h2>
+                    <p>Statistik aktivitas parkir berdasarkan jam</p>
                 </div>
-        
-                <!-- Checkbox Hidden -->
-                <input type="checkbox" id="menu-toggle" class="peer hidden">
-        
-                <!-- Navigasi -->
-                <nav class="max-md:hidden peer-checked:max-md:block">
-                    <ul
-                        class="bg-blue-50 md:bg-transparent border md:border-none border-blue-100 rounded-xl md:rounded-full p-3 md:p-1 flex flex-col md:flex-row gap-2 md:gap-1 text-sm font-semibold">
-        
-                        <!-- Dashboard: semua role -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.index') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-home-smile text-lg'></i>
-                                <span>Dashboard</span>
-                            </a>
-                        </li>
-                        <!-- Profile: semua role -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.profile') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-user-circle text-lg'></i>
-                                <span>Profile</span>
-                            </a>
-                        </li>
-        
-                        <!-- Grafik Harian -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-line-chart text-lg'></i>
-                                <span>Grafik Harian</span>
-                            </a>
-                        </li>
-        
-                        <!-- Akses Per Jam -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-time-five text-lg'></i>
-                                <span>Akses Per Jam</span>
-                            </a>
-                        </li>
-        
-                        <!-- Laporan Bulanan -->
-                        <li>
-                            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2">
-                                <i class='bx bx-file text-lg'></i>
-                                <span>Laporan Bulanan</span>
-                            </a>
-                        </li>
-        
-                        <!-- Notifikasi -->
-                        <div class="relative">
-                            <button id="notifBtn"
-                                class="tab px-3.5 py-2 rounded-full text-blue-900/90 hover:bg-blue-500 hover:text-white transition flex items-center gap-2 relative">
-                                <i class="bx bxs-bell text-lg"></i>
-        
-                                <!-- Badge jumlah notifikasi -->
-                                <span id="notifCount"
-                                    class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-4 w-4 flex items-center justify-center">
-                                    0
-                                </span>
-                            </button>
-        
-                            <!-- DROPDOWN NOTIFIKASI -->
-                            <div id="notifDropdown"
-                                class="hidden absolute right-0 mt-2 w-72 bg-white border border-blue-100 rounded-xl shadow-lg z-50">
-                                <!-- Header -->
-                                <div class="px-4 py-2 font-semibold text-blue-900 border-b">
-                                    Notifikasi
-                                </div>
-        
-                                <!-- List Notifikasi (diisi realtime.js) -->
-                                <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
-                            </div>
-                        </div>
-        
-                    </ul>
-                </nav>
-        
+            </div>
+
+            <div class="topbar-right">
+                <div class="notification-wrap">
+                    <button
+                        id="notifBtn"
+                        type="button"
+                        class="notification-button"
+                        aria-label="Notifikasi"
+                    >
+                        <i class="bx bxs-bell"></i>
+                        <span id="notifCount" class="hidden">0</span>
+                    </button>
+
+                    <div id="notifDropdown" class="notification-dropdown hidden">
+                        <div class="notification-heading">Notifikasi</div>
+                        <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
+                    </div>
+                </div>
+
+                <div class="topbar-user">
+                    <span class="user-avatar">
+                        <i class="bx bx-user"></i>
+                    </span>
+
+                    <span class="user-label">
+                        {{ session.get('username', 'Admin') }}
+                    </span>
+                </div>
             </div>
         </header>
-        <!-- KONTEN -->
-        <main class="mt-6 space-y-6">
 
-            <!-- JUDUL -->
-            <section>
-                <h2 class="text-2xl font-bold text-blue-900">
-                    Statistik Akses Per Jam
-                </h2>
+        <main class="dashboard-content grafik-page akses-page">
 
-                <p class="text-sm text-slate-500 mt-1">
-                    Distribusi kendaraan masuk dan keluar berdasarkan jam.
-                </p>
+            <section class="page-heading">
+                <div>
+                    <p class="page-eyebrow">ANALISIS DATA PARKIR</p>
+
+                    <h2>Statistik Akses Per Jam</h2>
+
+                    <p>
+                        Distribusi kendaraan masuk dan keluar berdasarkan jam.
+                    </p>
+                </div>
+
+                <div class="heading-icon">
+                    <i class="bx bx-time-five"></i>
+                </div>
             </section>
 
-            <!-- KARTU STATISTIK -->
-            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <section class="stats-grid">
+                <article class="stat-card stat-total">
+                    <div class="stat-card-top">
+                        <span>Total Akses</span>
 
-                <article class="bg-gradient-to-b from-white to-blue-400/30 border border-blue-100 rounded-[18px] p-5 shadow-card">
-                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
-                        Total Akses
-                    </p>
-                    <p id="totalAkses" class="text-3xl font-extrabold text-blue-900 mt-2">
-                        0
-                    </p>
+                        <span class="stat-icon">
+                            <i class="bx bx-bar-chart-alt-2"></i>
+                        </span>
+                    </div>
+
+                    <h3 id="totalAkses">0</h3>
                 </article>
 
-                <article class="bg-gradient-to-b from-white to-green-400/30 border border-green-100 rounded-[18px] p-5 shadow-card">
-                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
-                        Total Masuk
-                    </p>
-                    <p id="totalMasuk" class="text-3xl font-extrabold text-green-700 mt-2">
-                        0
-                    </p>
+                <article class="stat-card stat-masuk">
+                    <div class="stat-card-top">
+                        <span>Total Masuk</span>
+
+                        <span class="stat-icon">
+                            <i class="bx bx-log-in-circle"></i>
+                        </span>
+                    </div>
+
+                    <h3 id="totalMasuk">0</h3>
                 </article>
 
-                <article class="bg-gradient-to-b from-white to-orange-400/30 border border-orange-100 rounded-[18px] p-5 shadow-card">
-                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">
-                        Total Keluar
-                    </p>
-                    <p id="totalKeluar" class="text-3xl font-extrabold text-orange-700 mt-2">
-                        0
-                    </p>
-                </article>
+                <article class="stat-card stat-keluar">
+                    <div class="stat-card-top">
+                        <span>Total Keluar</span>
 
+                        <span class="stat-icon">
+                            <i class="bx bx-log-out-circle"></i>
+                        </span>
+                    </div>
+
+                    <h3 id="totalKeluar">0</h3>
+                </article>
             </section>
 
-            <!-- GRAFIK -->
-            <section class="bg-white border border-blue-100 rounded-[18px] p-5 sm:p-6 shadow-card">
-
-                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
-
+            <section class="chart-card">
+                <div class="chart-card-heading">
                     <div>
-                        <h3 class="font-bold text-blue-900">
-                            Grafik Aktivitas Parkir Per Jam
-                        </h3>
+                        <p class="chart-eyebrow">VISUALISASI AKTIVITAS</p>
 
-                        <p class="text-xs text-slate-500 mt-1">
+                        <h3>Grafik Aktivitas Parkir Per Jam</h3>
+
+                        <p>
                             Perbandingan jumlah kendaraan masuk dan keluar selama 24 jam.
                         </p>
                     </div>
@@ -204,18 +226,14 @@
                         <i class="bx bx-calendar"></i>
                         Aktivitas Hari Ini
                     </span>
-
                 </div>
 
-                <div class="relative w-full h-[350px]">
+                <div class="chart-container akses-chart-container">
                     <canvas id="grafikPerJam"></canvas>
                 </div>
-
             </section>
 
-            <!-- INFORMASI -->
-            <section class="bg-blue-50 border border-blue-100 rounded-[18px] p-5">
-
+            <section class="akses-info-card">
                 <div class="flex gap-3 items-start">
                     <i class="bx bx-info-circle text-2xl text-blue-600"></i>
 
@@ -231,30 +249,78 @@
                         </p>
                     </div>
                 </div>
-
             </section>
 
+            <footer class="dashboard-footer">
+                <p>&copy; 2026 <strong>ULBIParkir</strong>.</p>
+                <p>Universitas Logistik dan Bisnis Internasional</p>
+            </footer>
+
         </main>
-
-        <!-- ================= FOOTER ================= -->
-        <footer class="w-full mt-6 bg-gradient-to-br from-white to-blue-50 border border-blue-100 rounded-[18px] px-5 sm:px-6 py-4 shadow-card text-sm text-slate-500">
-            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-                <p>
-                    &copy; 2026 <span class="font-semibold text-blue-900">ULBIParkir</span>.
-                </p>
-                <p class="text-xs text-slate-400">
-                    Universitas Logistik dan Bisnis Internasional
-                </p>
-            </div>
-        </footer>
-
     </div>
+</div>
 
-    <!-- CHART JS -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 
-    <!-- JAVASCRIPT GRAFIK -->
-    <script src="{{ url_for('static', filename='js/akses_per_jam.js') }}"></script>
+<script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/akses_per_jam.js') }}"></script>
+
+<script>
+(() => {
+    const app = document.getElementById('app');
+    const toggleButton = document.getElementById('sidebar-show');
+    const storageKey = 'ulbiparkir-sidebar-hidden';
+
+    if (!app || !toggleButton) return;
+
+    function setSidebarHidden(hidden) {
+        app.classList.toggle('sidebar-hidden', hidden);
+
+        toggleButton.setAttribute(
+            'aria-expanded',
+            hidden ? 'false' : 'true'
+        );
+
+        toggleButton.setAttribute(
+            'aria-label',
+            hidden ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'
+        );
+
+        toggleButton.setAttribute(
+            'title',
+            hidden ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'
+        );
+
+        try {
+            localStorage.setItem(storageKey, hidden ? '1' : '0');
+        } catch (error) {}
+    }
+
+    toggleButton.addEventListener('click', () => {
+        const hidden = app.classList.contains('sidebar-hidden');
+        setSidebarHidden(!hidden);
+    });
+
+    try {
+        setSidebarHidden(localStorage.getItem(storageKey) === '1');
+    } catch (error) {
+        setSidebarHidden(false);
+    }
+
+    document.addEventListener('click', event => {
+        if (
+            window.matchMedia('(max-width: 760px)').matches &&
+            !app.classList.contains('sidebar-hidden') &&
+            !event.target.closest('#app-sidebar') &&
+            !event.target.closest('#sidebar-show')
+        ) {
+            setSidebarHidden(true);
+        }
+    });
+})();
+</script>
 
 </body>
 </html>

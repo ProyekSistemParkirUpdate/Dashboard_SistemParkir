@@ -184,10 +184,12 @@ document.addEventListener("DOMContentLoaded", () => {
             // MEMPERBARUI GRAFIK
             // =====================================
 
-            if (chart) {
-                chart.destroy();
-            }
+          const existingChart = Chart.getChart(canvas);
 
+            if (existingChart) {
+                existingChart.destroy();
+            }
+            
             chart = new Chart(canvas, {
 
                 type: "line",

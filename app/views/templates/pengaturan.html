@@ -1,0 +1,471 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/grafik-harian-page.css') }}">
+
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <title>Pengaturan - ULBIParkir</title>
+</head>
+
+<body class="bg-slate-50 text-slate-900">
+
+<div id="app" class="app-shell">
+
+    <aside id="app-sidebar" class="app-sidebar">
+
+        <div class="sidebar-brand">
+            <div class="sidebar-logo">
+                <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
+            </div>
+
+            <div class="sidebar-brand-text">
+                <h1>ULBIParkir</h1>
+                <p>Sistem Parkir Kampus</p>
+            </div>
+        </div>
+
+        <div class="sidebar-section-label">
+            MENU UTAMA
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Navigasi utama">
+
+            <a data-tab href="{{ url_for('dashboard.index') }}" class="sidebar-link">
+                <i class="bx bx-home-smile"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.profile') }}" class="sidebar-link">
+                <i class="bx bx-user-circle"></i>
+                <span>Profile</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}" class="sidebar-link">
+                <i class="bx bx-line-chart"></i>
+                <span>Grafik Harian</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}" class="sidebar-link">
+                <i class="bx bx-time-five"></i>
+                <span>Akses Per Jam</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}" class="sidebar-link">
+                <i class="bx bx-file"></i>
+                <span>Laporan Bulanan</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link active" aria-current="page">
+                <i class="bx bx-cog"></i>
+                <span>Pengaturan</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('dashboard.logout') }}" class="sidebar-action logout-link">
+                <i class="bx bx-log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+
+    </aside>
+
+    <div class="main-area">
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button
+                    type="button"
+                    id="sidebar-toggle"
+                    class="icon-button"
+                    aria-label="Sembunyikan sidebar"
+                    aria-expanded="true"
+                    title="Sembunyikan atau tampilkan sidebar"
+                >
+                    <i class="bx bx-menu"></i>
+                </button>
+
+                <div>
+                    <h2>Pengaturan</h2>
+                    <p>Kelola preferensi dan informasi sistem ULBIParkir</p>
+                </div>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <div class="notification-wrap">
+
+                    <button
+                        id="notifBtn"
+                        type="button"
+                        class="notification-button"
+                        aria-label="Notifikasi"
+                    >
+                        <i class="bx bxs-bell"></i>
+                        <span id="notifCount" class="hidden">0</span>
+                    </button>
+
+                    <div id="notifDropdown" class="notification-dropdown hidden">
+                        <div class="notification-heading">
+                            Notifikasi
+                        </div>
+
+                        <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
+                    </div>
+
+                </div>
+
+                <div class="topbar-user">
+                    <span class="user-avatar">
+                        <i class="bx bx-user"></i>
+                    </span>
+
+                    <span class="user-label">
+                        {{ current_user.username }}
+                    </span>
+                </div>
+
+            </div>
+
+        </header>
+
+        <main class="dashboard-content grafik-page">
+
+            <section class="page-heading">
+
+                <div>
+                    <p class="page-eyebrow">PREFERENSI SISTEM</p>
+
+                    <h2>Pengaturan Sistem</h2>
+
+                    <p>
+                        Kelola preferensi dan informasi sistem ULBIParkir.
+                    </p>
+                </div>
+
+                <div class="heading-icon">
+                    <i class="bx bx-cog"></i>
+                </div>
+
+            </section>
+
+            <section class="chart-card">
+
+                <div class="chart-card-heading">
+
+                    <div>
+                        <p class="chart-eyebrow">INFORMASI PENGGUNA</p>
+                        <h3>Informasi Akun</h3>
+                        <p>Informasi pengguna yang sedang login.</p>
+                    </div>
+
+                    <span class="chart-heading-icon">
+                        <i class="bx bx-user"></i>
+                    </span>
+
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+                    <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                        <p class="text-xs text-slate-500 mb-2">Username</p>
+                        <p class="font-semibold text-slate-800">
+                            {{ current_user.username }}
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                        <p class="text-xs text-slate-500 mb-2">Email</p>
+                        <p class="font-semibold text-slate-800 break-all">
+                            {{ current_user.email }}
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                        <p class="text-xs text-slate-500 mb-2">Hak Akses</p>
+
+                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-bold
+                            {% if is_admin %}
+                                bg-blue-100 text-blue-700
+                            {% else %}
+                                bg-green-100 text-green-700
+                            {% endif %}">
+                            {{ current_user.role|capitalize }}
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="mt-5">
+                    <a
+                        href="{{ url_for('dashboard.profile') }}"
+                        class="btn-primary inline-flex items-center gap-2"
+                    >
+                        <i class="bx bx-edit"></i>
+                        Kelola Profil
+                    </a>
+                </div>
+
+            </section>
+
+            <section class="chart-card">
+
+                <div class="chart-card-heading">
+
+                    <div>
+                        <p class="chart-eyebrow">PEMBERITAHUAN</p>
+                        <h3>Preferensi Notifikasi</h3>
+                        <p>Atur preferensi pemberitahuan sistem.</p>
+                    </div>
+
+                    <span class="chart-heading-icon">
+                        <i class="bx bx-bell"></i>
+                    </span>
+
+                </div>
+
+                <div class="space-y-4">
+
+                    <label class="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
+
+                        <div>
+                            <p class="font-semibold text-sm text-slate-800">
+                                Notifikasi aktivitas parkir
+                            </p>
+
+                            <p class="text-xs text-slate-500 mt-1">
+                                Preferensi untuk pemberitahuan aktivitas kendaraan.
+                            </p>
+                        </div>
+
+                        <input
+                            type="checkbox"
+                            id="notifAktivitas"
+                            class="w-5 h-5 accent-blue-600"
+                        >
+
+                    </label>
+
+                    <label class="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
+
+                        <div>
+                            <p class="font-semibold text-sm text-slate-800">
+                                Notifikasi scan ditolak
+                            </p>
+
+                            <p class="text-xs text-slate-500 mt-1">
+                                Preferensi untuk pemberitahuan scan tidak valid.
+                            </p>
+                        </div>
+
+                        <input
+                            type="checkbox"
+                            id="notifDitolak"
+                            class="w-5 h-5 accent-blue-600"
+                        >
+
+                    </label>
+
+                </div>
+
+                <p id="notifSaved" class="text-xs text-green-700 mt-4 hidden">
+                    Preferensi berhasil disimpan pada browser ini.
+                </p>
+
+            </section>
+
+            <section class="chart-card">
+
+                <div class="chart-card-heading">
+
+                    <div>
+                        <p class="chart-eyebrow">ANTARMUKA SISTEM</p>
+                        <h3>Preferensi Tampilan</h3>
+                        <p>Informasi tampilan antarmuka sistem.</p>
+                    </div>
+
+                    <span class="chart-heading-icon">
+                        <i class="bx bx-palette"></i>
+                    </span>
+
+                </div>
+
+                <div class="flex items-center justify-between gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+
+                    <div>
+                        <p class="font-semibold text-sm text-slate-800">
+                            Tema tampilan
+                        </p>
+
+                        <p class="text-xs text-slate-500 mt-1">
+                            Tema standar ULBIParkir.
+                        </p>
+                    </div>
+
+                    <span class="px-3 py-2 rounded-lg bg-blue-100 text-blue-700 text-sm font-semibold whitespace-nowrap">
+                        <i class="bx bx-sun"></i>
+                        Light Mode
+                    </span>
+
+                </div>
+
+            </section>
+
+            <section class="chart-card">
+
+                <div class="chart-card-heading">
+
+                    <div>
+                        <p class="chart-eyebrow">IDENTITAS APLIKASI</p>
+                        <h3>Informasi Sistem</h3>
+                        <p>Identitas aplikasi ULBIParkir.</p>
+                    </div>
+
+                    <span class="chart-heading-icon">
+                        <i class="bx bx-info-circle"></i>
+                    </span>
+
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                    <div>
+                        <p class="text-xs text-slate-500">Nama Aplikasi</p>
+                        <p class="font-semibold text-blue-900 mt-1">
+                            ULBIParkir
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs text-slate-500">Versi Aplikasi</p>
+                        <p class="font-semibold text-blue-900 mt-1">
+                            1.0.0
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs text-slate-500">Institusi</p>
+                        <p class="font-semibold text-blue-900 mt-1">
+                            Universitas Logistik dan Bisnis Internasional
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs text-slate-500">Sistem</p>
+                        <p class="font-semibold text-blue-900 mt-1">
+                            Monitoring Akses Parkir Berbasis QR Code
+                        </p>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+        <footer class="dashboard-footer">
+            <p>&copy; 2026 <strong>ULBIParkir</strong>.</p>
+            <p>Universitas Logistik dan Bisnis Internasional</p>
+        </footer>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
+
+<script>
+(() => {
+    const notifAktivitas = document.getElementById("notifAktivitas");
+    const notifDitolak = document.getElementById("notifDitolak");
+    const notifSaved = document.getElementById("notifSaved");
+
+    notifAktivitas.checked = localStorage.getItem("notifAktivitas") !== "false";
+    notifDitolak.checked = localStorage.getItem("notifDitolak") !== "false";
+
+    function simpanPreferensi() {
+        localStorage.setItem("notifAktivitas", notifAktivitas.checked);
+        localStorage.setItem("notifDitolak", notifDitolak.checked);
+
+        notifSaved.classList.remove("hidden");
+
+        setTimeout(() => {
+            notifSaved.classList.add("hidden");
+        }, 2500);
+    }
+
+    notifAktivitas.addEventListener("change", simpanPreferensi);
+    notifDitolak.addEventListener("change", simpanPreferensi);
+})();
+</script>
+
+<script>
+(() => {
+    const app = document.getElementById("app");
+    const toggleButton = document.getElementById("sidebar-toggle");
+    const storageKey = "ulbiparkir-sidebar-hidden";
+
+    if (!app || !toggleButton) return;
+
+    function setSidebarHidden(hidden) {
+        app.classList.toggle("sidebar-hidden", hidden);
+
+        toggleButton.setAttribute("aria-expanded", String(!hidden));
+        toggleButton.setAttribute(
+            "aria-label",
+            hidden ? "Tampilkan sidebar" : "Sembunyikan sidebar"
+        );
+
+        toggleButton.setAttribute(
+            "title",
+            hidden ? "Tampilkan sidebar" : "Sembunyikan sidebar"
+        );
+
+        try {
+            localStorage.setItem(storageKey, hidden ? "1" : "0");
+        } catch (error) {
+            console.warn("Status sidebar tidak dapat disimpan.");
+        }
+    }
+
+    toggleButton.addEventListener("click", () => {
+        const isHidden = app.classList.contains("sidebar-hidden");
+        setSidebarHidden(!isHidden);
+    });
+
+    try {
+        setSidebarHidden(localStorage.getItem(storageKey) === "1");
+    } catch (error) {
+        setSidebarHidden(false);
+    }
+
+    document.addEventListener("click", event => {
+        if (
+            window.matchMedia("(max-width: 760px)").matches &&
+            !app.classList.contains("sidebar-hidden") &&
+            !event.target.closest("#app-sidebar") &&
+            !event.target.closest("#sidebar-toggle")
+        ) {
+            setSidebarHidden(true);
+        }
+    });
+})();
+</script>
+
+</body>
+</html>
