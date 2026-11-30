@@ -2,9 +2,11 @@
 
 from datetime import datetime, timedelta, timezone
 from werkzeug.security import check_password_hash
-from app.models.db_models import User, ParkirLog
 from bson import ObjectId
 from zoneinfo import ZoneInfo
+
+from app.models.db_models import User, ParkirLog, Mahasiswa
+
 
 class ParkirModel:
 
@@ -16,12 +18,6 @@ class ParkirModel:
     # ============================
     @staticmethod
     def validate_login(username: str, password: str):
-        """
-        Cari user berdasarkan username, lalu cek password hash.
-        Return:
-          - user (objek User MongoEngine) kalau berhasil,
-          - None kalau gagal.
-        """
         if not username or not password:
             return None
 
@@ -29,7 +25,6 @@ class ParkirModel:
         if not user:
             return None
 
-        # password tersimpan sebagai hash
         if check_password_hash(user.password, password):
             return user
 
@@ -49,30 +44,58 @@ class ParkirModel:
 
     @staticmethod
     def get_all_users():
-        """
-        Ambil semua user (admin + petugas)
-        """
         return User.objects().order_by("username")
 
     @staticmethod
     def get_petugas():
-        """
-        Ambil semua user dengan role 'petugas'
-        """
         return User.objects(role="petugas").order_by("username")
+
+    # ==================================================
+    # VALIDASI QR (UNTUK MQTT)
+    # ==================================================
+    @staticmethod
+    def validate_user(npm: str, nama: str) -> bool:
+        """
+        Validasi QR:
+        - Cek NPM ke koleksi 'mahasiswa'
+        - Cocokkan nama
+        """
+        npm = (npm or "").strip()
+        nama = (nama or "").strip()
+
+        if not npm or not npm.isdigit():
+            print(f"[VALIDASI] ❌ NPM tidak valid: '{npm}'")
+            return False
+
+        try:
+            mhs = Mahasiswa.objects(npm=npm).first()
+        except Exception as e:
+            print(f"[VALIDASI] ⚠️ Error query DB: {e}")
+            return False
+
+        if not mhs:
+            print(f"[VALIDASI] ❌ NPM {npm} tidak terdaftar di mahasiswa")
+            return False
+
+        if hasattr(mhs, "aktif") and not mhs.aktif:
+            print(f"[VALIDASI] ❌ NPM {npm} tidak aktif")
+            return False
+
+        nama_db = (getattr(mhs, "nama", "") or "").strip().lower()
+        if nama_db != nama.lower():
+            print(f"[VALIDASI] ❌ Nama tidak cocok")
+            print(f"   DB : '{nama_db}'")
+            print(f"   QR : '{nama.lower()}'")
+            return False
+
+        print(f"[VALIDASI] ✅ User VALID: {nama} ({npm})")
+        return True
 
     # ==================================================
     # LOGIKA SCAN QR DARI ESP32
     # ==================================================
     @staticmethod
     def process_scan(nomor: str, npm: str, nama: str):
-        """
-        Logika FINAL scan parkir:
-        - Scan pertama  -> MASUK
-        - Scan kedua    -> KELUAR + hitung durasi
-        - Anti double scan aktif
-        """
-
         npm = (npm or "").strip()
         nama = (nama or "-").strip()
 
@@ -81,14 +104,9 @@ class ParkirModel:
 
         now = datetime.utcnow()
 
-        # ==========================
-        # LOG TERAKHIR BERDASARKAN NPM
-        # ==========================
         last_log = ParkirLog.objects(npm=npm).order_by("-waktu_masuk").first()
 
-        # ==========================
-        # ANTI DOUBLE SCAN
-        # ==========================
+        # Anti double scan
         if last_log:
             last_time = last_log.waktu_keluar or last_log.waktu_masuk
             if last_time:
@@ -100,9 +118,7 @@ class ParkirModel:
                         ParkirModel.get_dashboard_stats(),
                     )
 
-        # ==========================
-        # SCAN PERTAMA → MASUK
-        # ==========================
+        # Scan pertama → MASUK
         if not last_log or last_log.status == "keluar":
             ParkirLog(
                 nomor=nomor,
@@ -113,23 +129,13 @@ class ParkirModel:
             ).save()
 
             stats = ParkirModel.get_dashboard_stats()
-            return (
-                True,
-                "MASUK",
-                {
-                    **stats,
-                    "durasi": "—",
-                },
-            )
+            return (True, "MASUK", {**stats, "durasi": "—"})
 
-        # ==========================
-        # SCAN KEDUA → KELUAR
-        # ==========================
+        # Scan kedua → KELUAR
         last_log.waktu_keluar = now
         last_log.status = "keluar"
         last_log.save()
 
-        # Hitung durasi
         durasi_detik = int((now - last_log.waktu_masuk).total_seconds())
         jam = durasi_detik // 3600
         menit = (durasi_detik % 3600) // 60
@@ -148,78 +154,55 @@ class ParkirModel:
         )
 
     # ==================================================
-    # STATISTIK DASHBOARD (TANPA SLOT)
+    # STATISTIK DASHBOARD
     # ==================================================
-
-
-@staticmethod
-def get_dashboard_stats():
-    """
-    Statistik dashboard berdasarkan zona waktu WIB.
-    Data waktu di MongoDB tetap disimpan dalam UTC.
-    """
-    zona_wib = ZoneInfo("Asia/Jakarta")
-    # Ambil tanggal hari ini berdasarkan WIB
-    tanggal_sekarang = datetime.now(zona_wib).date()
-    # Batas awal dan akhir hari WIB
-    start_wib = datetime.combine(tanggal_sekarang, datetime.min.time(), tzinfo=zona_wib)
-    end_wib = start_wib + timedelta(days=1)
-    # Konversi batas WIB menjadi UTC naive
-    start_today = start_wib.astimezone(timezone.utc).replace(tzinfo=None)
-    end_today = end_wib.astimezone(timezone.utc).replace(tzinfo=None)
-
-    # Kendaraan yang sedang parkir
-    sedang_di_dalam = ParkirLog.objects(
-        status="masuk", waktu_keluar__exists=False
-    ).count()
-
-    # Total sesi masuk hari ini berdasarkan WIB
-    total_scan_hari_ini = ParkirLog.objects(
-        waktu_masuk__gte=start_today, waktu_masuk__lt=end_today
-    ).count()
-
-    # Data kendaraan yang keluar hari ini berdasarkan WIB
-    logs_today = ParkirLog.objects(
-        waktu_keluar__gte=start_today, waktu_keluar__lt=end_today
-    )
-
-    total_detik = 0
-    n = 0
-
-    for log in logs_today:
-        if log.waktu_masuk and log.waktu_keluar:
-            delta = log.waktu_keluar - log.waktu_masuk
-            durasi_detik = int(delta.total_seconds())
-
-            if durasi_detik >= 0:
-                total_detik += durasi_detik
-                n += 1
-
-    # Rata-rata durasi parkir
-    avg_detik = total_detik // n if n else 0
-
-    jam = avg_detik // 3600
-    menit = (avg_detik % 3600) // 60
-
-    rata_rata_str = f"{jam}j {menit}m" if n else "—"
-
-    return {
-        "sedang_di_dalam": sedang_di_dalam,
-        "total_scan_hari_ini": total_scan_hari_ini,
-        "rata_rata_str": rata_rata_str,
-        "avg_detik": avg_detik,
-    }
-
-    # ============================
-    # VALIDASI QR (UNTUK MQTT)
-    # ============================
     @staticmethod
-    def validate_user(npm: str, nama: str) -> bool:
-        if not npm:
-            return False
-        if not npm.isdigit():   # NPM harus angka
-            return False
-        return True
+    def get_dashboard_stats():
+        zona_wib = ZoneInfo("Asia/Jakarta")
+        tanggal_sekarang = datetime.now(zona_wib).date()
+
+        start_wib = datetime.combine(
+            tanggal_sekarang, datetime.min.time(), tzinfo=zona_wib
+        )
+        end_wib = start_wib + timedelta(days=1)
+
+        start_today = start_wib.astimezone(timezone.utc).replace(tzinfo=None)
+        end_today = end_wib.astimezone(timezone.utc).replace(tzinfo=None)
+
+        sedang_di_dalam = ParkirLog.objects(
+            status="masuk", waktu_keluar__exists=False
+        ).count()
+
+        total_scan_hari_ini = ParkirLog.objects(
+            waktu_masuk__gte=start_today, waktu_masuk__lt=end_today
+        ).count()
+
+        logs_today = ParkirLog.objects(
+            waktu_keluar__gte=start_today, waktu_keluar__lt=end_today
+        )
+
+        total_detik = 0
+        n = 0
+
+        for log in logs_today:
+            if log.waktu_masuk and log.waktu_keluar:
+                delta = log.waktu_keluar - log.waktu_masuk
+                durasi_detik = int(delta.total_seconds())
+                if durasi_detik >= 0:
+                    total_detik += durasi_detik
+                    n += 1
+
+        avg_detik = total_detik // n if n else 0
+        jam = avg_detik // 3600
+        menit = (avg_detik % 3600) // 60
+        rata_rata_str = f"{jam}j {menit}m" if n else "—"
+
+        return {
+            "sedang_di_dalam": sedang_di_dalam,
+            "total_scan_hari_ini": total_scan_hari_ini,
+            "rata_rata_str": rata_rata_str,
+            "avg_detik": avg_detik,
+        }
 
 
 # ==================================================

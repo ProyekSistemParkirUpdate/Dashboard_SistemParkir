@@ -10,7 +10,7 @@ from flask import (
 )
 from functools import wraps
 from werkzeug.security import generate_password_hash
-from app.models.db_models import ParkirLog, User
+from app.models.db_models import ParkirLog, User, Mahasiswa
 from app.models.parkir_model import ParkirModel
 
 dashboard_bp = Blueprint("dashboard", __name__, url_prefix="")
@@ -145,7 +145,6 @@ def index():
         is_admin=(role == "admin"),
         is_petugas=(role == "petugas")
     )
-
 
 
 # ============================================================
@@ -337,3 +336,56 @@ def pengaturan():
     )
 
 
+# ============================================================
+# MANAJEMEN DATA MAHASISWA (Hanya untuk Admin)
+# ============================================================
+@dashboard_bp.route("/admin/mahasiswa", methods=["GET"])
+@login_required
+@role_required("admin")  # Hanya admin yang bisa akses
+def admin_mahasiswa():
+    # Ambil semua data mahasiswa dari database
+    list_mahasiswa = Mahasiswa.objects().order_by("npm")
+
+    return render_template(
+        "admin_mahasiswa.html",  # Nama file HTML yang akan kita buat
+        mahasiswa=list_mahasiswa,
+    )
+
+
+@dashboard_bp.route("/admin/mahasiswa/tambah", methods=["POST"])
+@login_required
+@role_required("admin")
+def tambah_mahasiswa():
+    npm = request.form.get("npm", "").strip()
+    nama = request.form.get("nama", "").strip()
+    nomor = request.form.get("nomor", "").strip()
+
+    if not npm or not nama:
+        flash("NPM dan Nama tidak boleh kosong!", "error")
+        return redirect(url_for("dashboard.admin_mahasiswa"))
+
+    # Cek apakah NPM sudah ada di database
+    if Mahasiswa.objects(npm=npm).first():
+        flash(f"Mahasiswa dengan NPM {npm} sudah terdaftar!", "warning")
+        return redirect(url_for("dashboard.admin_mahasiswa"))
+
+    # Simpan ke database
+    Mahasiswa(npm=npm, nama=nama, nomor=nomor, aktif=True).save()
+    flash(f"Mahasiswa {nama} berhasil ditambahkan!", "success")
+
+    return redirect(url_for("dashboard.admin_mahasiswa"))
+
+
+@dashboard_bp.route("/admin/mahasiswa/hapus/<npm>", methods=["POST"])
+@login_required
+@role_required("admin")
+def hapus_mahasiswa(npm):
+    mhs = Mahasiswa.objects(npm=npm).first()
+
+    if mhs:
+        mhs.delete()
+        flash(f"Mahasiswa dengan NPM {npm} berhasil dihapus.", "success")
+    else:
+        flash("Mahasiswa tidak ditemukan.", "error")
+
+    return redirect(url_for("dashboard.admin_mahasiswa"))
