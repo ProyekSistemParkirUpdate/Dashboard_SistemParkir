@@ -93,6 +93,17 @@
                 <span>Laporan Bulanan</span>
             </a>
 
+            {% if session.get('role') == 'admin' %}
+            <a
+                data-tab
+                href="{{ url_for('dashboard.admin_mahasiswa') }}"
+                class="sidebar-link {% if request.endpoint == 'dashboard.admin_mahasiswa' %}active{% endif %}"
+                {% if request.endpoint == 'dashboard.admin_mahasiswa' %}aria-current="page"{% endif %}>
+                <i class="bx bx-group"></i>
+                <span>Data Mahasiswa</span>
+            </a>
+            {% endif %}
+
             <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link">
                 <i class="bx bx-cog"></i>
                 <span>Pengaturan</span>

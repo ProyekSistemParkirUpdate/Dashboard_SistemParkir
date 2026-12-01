@@ -1,0 +1,796 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-mahasiswa-page.css') }}">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <title>Data Mahasiswa - ULBIParkir</title>
+</head>
+
+<body class="bg-slate-50 text-slate-900">
+
+<div id="app" class="app-shell">
+
+    <aside id="app-sidebar" class="app-sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-logo">
+                <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
+            </div>
+
+            <div class="sidebar-brand-text">
+                <h1>ULBIParkir</h1>
+                <p>Sistem Parkir Kampus</p>
+            </div>
+        </div>
+
+        <div class="sidebar-section-label">MENU UTAMA</div>
+
+        <nav class="sidebar-nav" aria-label="Navigasi utama">
+            <a data-tab href="{{ url_for('dashboard.index') }}" class="sidebar-link">
+                <i class="bx bx-home-smile"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.profile') }}" class="sidebar-link">
+                <i class="bx bx-user-circle"></i>
+                <span>Profile</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}" class="sidebar-link">
+                <i class="bx bx-line-chart"></i>
+                <span>Grafik Harian</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}" class="sidebar-link">
+                <i class="bx bx-time-five"></i>
+                <span>Akses Per Jam</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}" class="sidebar-link">
+                <i class="bx bx-file"></i>
+                <span>Laporan Bulanan</span>
+            </a>
+
+            {% if session.get('role') == 'admin' %}
+            <a data-tab href="{{ url_for('dashboard.admin_mahasiswa') }}"
+               class="sidebar-link active" aria-current="page">
+                <i class="bx bx-group"></i>
+                <span>Data Mahasiswa</span>
+            </a>
+            {% endif %}
+
+            <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link">
+                <i class="bx bx-cog"></i>
+                <span>Pengaturan</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('dashboard.logout') }}" class="sidebar-action logout-link">
+                <i class="bx bx-log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-area">
+
+        <header class="topbar">
+            <div class="topbar-left">
+                <button
+                    type="button"
+                    id="sidebar-toggle"
+                    class="icon-button"
+                    aria-label="Sembunyikan sidebar"
+                    aria-expanded="true"
+                    title="Sembunyikan atau tampilkan sidebar">
+                    <i class="bx bx-menu"></i>
+                </button>
+
+                <div>
+                    <h2>Data Mahasiswa</h2>
+                    <p>Manajemen data mahasiswa sistem parkir kampus</p>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <div class="notification-wrap">
+                    <button id="notifBtn" type="button"
+                            class="notification-button" aria-label="Notifikasi">
+                        <i class="bx bxs-bell"></i>
+                        <span id="notifCount" class="hidden">0</span>
+                    </button>
+
+                    <div id="notifDropdown" class="notification-dropdown hidden">
+                        <div class="notification-heading">Notifikasi</div>
+                        <ul class="max-h-60 overflow-y-auto" id="notifList"></ul>
+                    </div>
+                </div>
+
+                <div class="topbar-user">
+                    <span class="user-avatar">
+                        <i class="bx bx-user"></i>
+                    </span>
+                    <span class="user-label">
+                        {{ session.get('username', 'Pengguna') }}
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <main class="dashboard-content mahasiswa-page">
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                        {% for category, message in messages %}
+                            <div class="flash-message flash-{{ category }}">
+                                <i class="bx
+                                    {% if category == 'error' %}
+                                        bx-error-circle
+                                    {% elif category == 'warning' %}
+                                        bx-error
+                                    {% else %}
+                                        bx-check-circle
+                                    {% endif %}">
+                                </i>
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="mahasiswa-layout">
+
+                <!-- PANEL TAMBAH MAHASISWA -->
+                <article class="mahasiswa-form-card">
+
+                    <div class="mahasiswa-card-heading">
+                        <div class="mahasiswa-heading-icon">
+                            <i class="bx bx-user-plus"></i>
+                        </div>
+
+                        <div>
+                            <h3>Tambah Mahasiswa</h3>
+                            <p>Pilih metode input data mahasiswa.</p>
+                        </div>
+                    </div>
+
+                    <div class="input-tabs">
+                        <button type="button" class="input-tab active" data-mode="manual">
+                            <i class="bx bx-edit"></i>
+                            <span>Manual</span>
+                        </button>
+
+                        <button type="button" class="input-tab" data-mode="image">
+                            <i class="bx bx-image"></i>
+                            <span>Gambar</span>
+                        </button>
+
+                        <button type="button" class="input-tab" data-mode="file">
+                            <i class="bx bx-file"></i>
+                            <span>CSV/Excel</span>
+                        </button>
+                    </div>
+
+                    <!-- INPUT MANUAL -->
+                    <div class="input-panel active" id="panel-manual">
+
+                        <form
+                            action="{{ url_for('dashboard.tambah_mahasiswa') }}"
+                            method="POST"
+                            class="mahasiswa-form">
+
+                            <div class="form-group">
+                                <label for="npm">Nomor Pokok Mahasiswa (NPM)</label>
+                                <input
+                                    type="text"
+                                    id="npm"
+                                    name="npm"
+                                    required
+                                    placeholder="Contoh: 714240017"
+                                    autocomplete="off">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="nama">Nama Lengkap</label>
+                                <input
+                                    type="text"
+                                    id="nama"
+                                    name="nama"
+                                    required
+                                    placeholder="Masukkan nama sesuai KTM"
+                                    autocomplete="off">
+                            </div>
+
+                            <button type="submit" class="mahasiswa-submit">
+                                <i class="bx bx-save"></i>
+                                Simpan Data
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- INPUT GAMBAR OCR -->
+                    <div class="input-panel" id="panel-image">
+
+                        <form id="ocr-form" class="ocr-form">
+                            <div class="upload-content">
+
+                                <div class="upload-icon">
+                                    <i class="bx bx-image-add"></i>
+                                </div>
+
+                                <h4>Input dari Gambar</h4>
+                                <p>
+                                    Pilih gambar tabel yang berisi NPM dan nama lengkap mahasiswa.
+                                </p>
+
+                                <label for="image-upload" class="upload-button">
+                                    <i class="bx bx-upload"></i>
+                                    Pilih Gambar
+                                </label>
+
+                                <input
+                                    type="file"
+                                    id="image-upload"
+                                    name="image_file"
+                                    accept=".jpg,.jpeg,.png"
+                                    hidden>
+
+                                <p class="file-format">Format JPG, JPEG, PNG · Maks. 5 MB</p>
+
+                                <div id="image-preview-container"
+                                     class="image-preview-container hidden">
+                                    <img id="image-preview" src="" alt="Preview gambar mahasiswa">
+                                    <p id="image-file-name"></p>
+
+                                    <button type="button" id="remove-image" class="remove-file">
+                                        <i class="bx bx-trash"></i>
+                                        Hapus gambar
+                                    </button>
+                                </div>
+
+                                <button type="submit" id="process-ocr" class="mahasiswa-submit ocr-process">
+                                    <i class="bx bx-scan"></i>
+                                    Proses Gambar
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="ocr-result-section">
+                            <div class="ocr-result-heading">
+                                <span class="ocr-result-icon">
+                                    <i class="bx bx-check"></i>
+                                </span>
+
+                                <div>
+                                    <h4>Hasil Ekstraksi OCR</h4>
+                                    <p>Periksa dan perbaiki data sebelum menyimpan.</p>
+                                </div>
+                            </div>
+
+                            <div id="ocr-status" class="ocr-status">
+                                <i class="bx bx-table"></i>
+                                <span>Belum ada data yang diproses.</span>
+                            </div>
+
+                            <div id="ocr-result-container" class="ocr-result-container hidden">
+                                <div class="ocr-table-wrapper">
+                                    <table class="ocr-table">
+                                        <thead>
+                                            <tr>
+                                                <th>NPM</th>
+                                                <th>Nama Lengkap</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="ocr-result-body"></tbody>
+                                    </table>
+                                </div>
+
+                                <button type="button" id="save-ocr" class="mahasiswa-submit" disabled>
+                                    <i class="bx bx-save"></i>
+                                    Simpan Data
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- INPUT CSV -->
+                    <div class="input-panel" id="panel-file">
+
+                        <form
+                            id="csv-form"
+                            action="/admin/mahasiswa/import-csv"
+                            method="POST"
+                            enctype="multipart/form-data">
+
+                            <div class="upload-content">
+
+                                <div class="upload-icon">
+                                    <i class="bx bx-spreadsheet"></i>
+                                </div>
+
+                                <h4>Input dari CSV atau Excel</h4>
+                                <p>
+                                    Unggah file daftar mahasiswa untuk menambahkan banyak data sekaligus.
+                                </p>
+
+                                <label for="csv-upload" class="upload-button">
+                                    <i class="bx bx-upload"></i>
+                                    Pilih File
+                                </label>
+
+                                <input
+                                    type="file"
+                                    id="csv-upload"
+                                    name="csv_file"
+                                    accept=".csv"
+                                    hidden>
+
+                                <p class="file-format">Format CSV · Maks. 5 MB</p>
+
+                                <div id="file-info" class="file-info hidden">
+                                    <i class="bx bx-file"></i>
+                                    <span id="file-name"></span>
+
+                                    <button type="button" id="remove-file" class="remove-file">
+                                        <i class="bx bx-trash"></i>
+                                        Hapus
+                                    </button>
+                                </div>
+
+                                <div class="file-note">
+                                    <i class="bx bx-info-circle"></i>
+                                    <span>
+                                        File CSV harus memiliki kolom npm dan nama.
+                                    </span>
+                                </div>
+
+                                <button type="submit" id="import-csv" class="mahasiswa-submit">
+                                    <i class="bx bx-cloud-upload"></i>
+                                    Import Data
+                                </button>
+
+                                <div id="csv-status" class="csv-status hidden"></div>
+                            </div>
+                        </form>
+                    </div>
+
+                </article>
+
+                <!-- PANEL DAFTAR MAHASISWA -->
+                <article class="mahasiswa-table-card">
+
+                    <div class="mahasiswa-card-heading">
+                        <div class="mahasiswa-heading-icon">
+                            <i class="bx bx-list-ul"></i>
+                        </div>
+
+                        <div>
+                            <h3>Daftar Mahasiswa</h3>
+                            <p>Data mahasiswa yang telah terdaftar.</p>
+                        </div>
+
+                        <span class="mahasiswa-count">
+                            {{ mahasiswa|length }} Data
+                        </span>
+                    </div>
+
+                    <div class="mahasiswa-table-wrapper">
+                        <table class="mahasiswa-table">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>NPM</th>
+                                    <th>Nama Lengkap</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for mhs in mahasiswa %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td><strong>{{ mhs.npm }}</strong></td>
+                                    <td>{{ mhs.nama }}</td>
+                                    <td>
+                                        <form
+                                            action="{{ url_for('dashboard.hapus_mahasiswa', npm=mhs.npm) }}"
+                                            method="POST"
+                                            class="delete-form">
+
+                                            <button
+                                                type="submit"
+                                                class="mahasiswa-delete"
+                                                onclick="return confirm('Yakin ingin menghapus data {{ mhs.nama }}?')">
+                                                <i class="bx bx-trash"></i>
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="empty-table">
+                                        <i class="bx bx-folder-open"></i>
+                                        <p>Belum ada data mahasiswa terdaftar.</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                </article>
+
+            </section>
+
+            <footer class="dashboard-footer">
+                <p>&copy; 2026 <strong>ULBIParkir</strong>.</p>
+                <p>Universitas Logistik dan Bisnis Internasional</p>
+            </footer>
+
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
+
+<script>
+(() => {
+    const app = document.getElementById('app');
+    const toggleButton = document.getElementById('sidebar-toggle');
+    const storageKey = 'ulbiparkir-sidebar-hidden';
+
+    function setSidebarHidden(hidden) {
+        app.classList.toggle('sidebar-hidden', hidden);
+
+        toggleButton.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+        toggleButton.setAttribute(
+            'aria-label',
+            hidden ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'
+        );
+        toggleButton.setAttribute(
+            'title',
+            hidden ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'
+        );
+
+        try {
+            localStorage.setItem(storageKey, hidden ? '1' : '0');
+        } catch (error) {}
+    }
+
+    toggleButton.addEventListener('click', () => {
+        setSidebarHidden(!app.classList.contains('sidebar-hidden'));
+    });
+
+    try {
+        setSidebarHidden(localStorage.getItem(storageKey) === '1');
+    } catch (error) {
+        setSidebarHidden(false);
+    }
+
+    document.addEventListener('click', event => {
+        if (
+            window.matchMedia('(max-width: 760px)').matches &&
+            !app.classList.contains('sidebar-hidden') &&
+            !event.target.closest('#app-sidebar') &&
+            !event.target.closest('#sidebar-toggle')
+        ) {
+            setSidebarHidden(true);
+        }
+    });
+})();
+
+(() => {
+    const tabs = document.querySelectorAll('.input-tab');
+    const panels = document.querySelectorAll('.input-panel');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const mode = tab.dataset.mode;
+
+            tabs.forEach(item => item.classList.remove('active'));
+            panels.forEach(panel => panel.classList.remove('active'));
+
+            tab.classList.add('active');
+            document.getElementById(`panel-${mode}`).classList.add('active');
+        });
+    });
+
+    const imageInput = document.getElementById('image-upload');
+    const imagePreview = document.getElementById('image-preview');
+    const imageContainer = document.getElementById('image-preview-container');
+    const imageName = document.getElementById('image-file-name');
+    const ocrForm = document.getElementById('ocr-form');
+    const processButton = document.getElementById('process-ocr');
+    const ocrStatus = document.getElementById('ocr-status');
+    const ocrResultContainer = document.getElementById('ocr-result-container');
+    const ocrResultBody = document.getElementById('ocr-result-body');
+    const saveOcrButton = document.getElementById('save-ocr');
+
+    let ocrData = [];
+
+    imageInput.addEventListener('change', () => {
+        const file = imageInput.files[0];
+        if (!file) return;
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert('Ukuran gambar maksimal 5 MB.');
+            imageInput.value = '';
+            return;
+        }
+
+        if (imagePreview.dataset.objectUrl) {
+            URL.revokeObjectURL(imagePreview.dataset.objectUrl);
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        imagePreview.src = objectUrl;
+        imagePreview.dataset.objectUrl = objectUrl;
+
+        imageName.textContent = file.name;
+        imageContainer.classList.remove('hidden');
+        ocrResultContainer.classList.add('hidden');
+        ocrStatus.classList.remove('hidden');
+        ocrStatus.innerHTML = '<i class="bx bx-info-circle"></i><span>Gambar siap diproses.</span>';
+        ocrData = [];
+        saveOcrButton.disabled = true;
+    });
+
+    document.getElementById('remove-image').addEventListener('click', () => {
+        imageInput.value = '';
+
+        if (imagePreview.dataset.objectUrl) {
+            URL.revokeObjectURL(imagePreview.dataset.objectUrl);
+            delete imagePreview.dataset.objectUrl;
+        }
+
+        imagePreview.src = '';
+        imageContainer.classList.add('hidden');
+        ocrResultContainer.classList.add('hidden');
+        ocrStatus.innerHTML = '<i class="bx bx-table"></i><span>Belum ada data yang diproses.</span>';
+        ocrData = [];
+        saveOcrButton.disabled = true;
+    });
+
+    function renderOcrRows(data) {
+        ocrResultBody.innerHTML = '';
+
+        data.forEach((item, index) => {
+            const row = document.createElement('tr');
+
+            const npmCell = document.createElement('td');
+            const npmInput = document.createElement('input');
+            npmInput.type = 'text';
+            npmInput.value = item.npm || '';
+            npmInput.className = 'ocr-input';
+            npmInput.setAttribute('aria-label', `NPM baris ${index + 1}`);
+            npmInput.addEventListener('input', () => {
+                ocrData[index].npm = npmInput.value.trim();
+                updateSaveButton();
+            });
+            npmCell.appendChild(npmInput);
+
+            const nameCell = document.createElement('td');
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.value = item.nama || '';
+            nameInput.className = 'ocr-input';
+            nameInput.setAttribute('aria-label', `Nama baris ${index + 1}`);
+            nameInput.addEventListener('input', () => {
+                ocrData[index].nama = nameInput.value.trim();
+                updateSaveButton();
+            });
+            nameCell.appendChild(nameInput);
+
+            const actionCell = document.createElement('td');
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'ocr-remove';
+            removeButton.innerHTML = '<i class="bx bx-trash"></i>';
+            removeButton.setAttribute('aria-label', 'Hapus baris');
+
+            removeButton.addEventListener('click', () => {
+                ocrData.splice(index, 1);
+                renderOcrRows(ocrData);
+            });
+
+            actionCell.appendChild(removeButton);
+            row.append(npmCell, nameCell, actionCell);
+            ocrResultBody.appendChild(row);
+        });
+
+        ocrResultContainer.classList.remove('hidden');
+        updateSaveButton();
+    }
+
+    function updateSaveButton() {
+        const valid = ocrData.length > 0 && ocrData.every(item =>
+            /^\d+$/.test(item.npm || '') && (item.nama || '').trim() !== ''
+        );
+
+        saveOcrButton.disabled = !valid;
+    }
+
+    ocrForm.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const file = imageInput.files[0];
+
+        if (!file) {
+            alert('Pilih gambar terlebih dahulu.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('image_file', file);
+
+        processButton.disabled = true;
+        processButton.innerHTML = '<i class="bx bx-loader-alt bx-spin"></i> Memproses...';
+        ocrStatus.innerHTML = '<i class="bx bx-loader-alt bx-spin"></i><span>Sedang membaca gambar...</span>';
+        ocrStatus.classList.remove('hidden');
+        ocrResultContainer.classList.add('hidden');
+
+        try {
+            const response = await fetch('/admin/mahasiswa/ocr', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Gagal memproses gambar.');
+            }
+
+            ocrData = Array.isArray(result.data) ? result.data : [];
+
+            if (!ocrData.length) {
+                throw new Error('Tidak ditemukan data mahasiswa pada gambar.');
+            }
+
+            renderOcrRows(ocrData);
+
+            ocrStatus.innerHTML =
+                `<i class="bx bx-check-circle"></i><span>${ocrData.length} data ditemukan. Periksa sebelum menyimpan.</span>`;
+
+        } catch (error) {
+            ocrData = [];
+            ocrResultContainer.classList.add('hidden');
+            ocrStatus.innerHTML =
+                `<i class="bx bx-error-circle"></i><span>${error.message}</span>`;
+        } finally {
+            processButton.disabled = false;
+            processButton.innerHTML = '<i class="bx bx-scan"></i> Proses Gambar';
+        }
+    });
+
+    saveOcrButton.addEventListener('click', async () => {
+        updateSaveButton();
+
+        if (saveOcrButton.disabled) return;
+
+        saveOcrButton.disabled = true;
+        saveOcrButton.innerHTML = '<i class="bx bx-loader-alt bx-spin"></i> Menyimpan...';
+
+        try {
+            const response = await fetch('/admin/mahasiswa/ocr/simpan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ mahasiswa: ocrData })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Gagal menyimpan data OCR.');
+            }
+
+            alert(result.message || 'Data mahasiswa berhasil disimpan.');
+            window.location.reload();
+
+        } catch (error) {
+            alert(error.message);
+            saveOcrButton.disabled = false;
+            saveOcrButton.innerHTML = '<i class="bx bx-save"></i> Simpan Data';
+        }
+    });
+
+    const fileInput = document.getElementById('csv-upload');
+    const fileInfo = document.getElementById('file-info');
+    const fileName = document.getElementById('file-name');
+    const csvForm = document.getElementById('csv-form');
+    const csvStatus = document.getElementById('csv-status');
+    const importButton = document.getElementById('import-csv');
+
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        if (!file.name.toLowerCase().endsWith('.csv')) {
+            alert('Saat ini format yang didukung adalah CSV.');
+            fileInput.value = '';
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert('Ukuran file maksimal 5 MB.');
+            fileInput.value = '';
+            return;
+        }
+
+        fileName.textContent = file.name;
+        fileInfo.classList.remove('hidden');
+    });
+
+    document.getElementById('remove-file').addEventListener('click', () => {
+        fileInput.value = '';
+        fileInfo.classList.add('hidden');
+        fileName.textContent = '';
+        csvStatus.classList.add('hidden');
+    });
+
+    csvForm.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const file = fileInput.files[0];
+
+        if (!file) {
+            alert('Pilih file CSV terlebih dahulu.');
+            return;
+        }
+
+        importButton.disabled = true;
+        importButton.innerHTML = '<i class="bx bx-loader-alt bx-spin"></i> Mengimpor...';
+
+        const formData = new FormData(csvForm);
+
+        try {
+            const response = await fetch(csvForm.action, {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Gagal mengimpor file CSV.');
+            }
+
+            csvStatus.textContent = result.message || 'Import data berhasil.';
+            csvStatus.className = 'csv-status csv-success';
+            csvStatus.classList.remove('hidden');
+
+            window.location.reload();
+
+        } catch (error) {
+            csvStatus.textContent = error.message;
+            csvStatus.className = 'csv-status csv-error';
+            csvStatus.classList.remove('hidden');
+        } finally {
+            importButton.disabled = false;
+            importButton.innerHTML = '<i class="bx bx-cloud-upload"></i> Import Data';
+        }
+    });
+})();
+</script>
+
+</body>
+</html>

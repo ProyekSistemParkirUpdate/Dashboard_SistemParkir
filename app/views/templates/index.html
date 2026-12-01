@@ -22,7 +22,9 @@
 
         <div class="sidebar-brand">
             <div class="sidebar-logo">
-                <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
+                <img
+                    src="{{ url_for('static', filename='image/ulbi.png') }}"
+                    alt="Logo ULBI">
             </div>
 
             <div class="sidebar-brand-text">
@@ -35,32 +37,62 @@
 
         <nav class="sidebar-nav" aria-label="Navigasi utama">
 
-            <a data-tab href="{{ url_for('dashboard.index') }}" class="sidebar-link">
+            <a
+                data-tab
+                href="{{ url_for('dashboard.index') }}"
+                class="sidebar-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}"
+                {% if request.endpoint == 'dashboard.index' %}aria-current="page"{% endif %}>
                 <i class="bx bx-home-smile"></i>
                 <span>Dashboard</span>
             </a>
 
-            <a data-tab href="{{ url_for('dashboard.profile') }}" class="sidebar-link">
+            <a
+                data-tab
+                href="{{ url_for('dashboard.profile') }}"
+                class="sidebar-link {% if request.endpoint == 'dashboard.profile' %}active{% endif %}">
                 <i class="bx bx-user-circle"></i>
                 <span>Profile</span>
             </a>
 
-            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}" class="sidebar-link">
+            <a
+                data-tab
+                href="{{ url_for('dashboard.grafik_harian') }}"
+                class="sidebar-link {% if request.endpoint == 'dashboard.grafik_harian' %}active{% endif %}">
                 <i class="bx bx-line-chart"></i>
                 <span>Grafik Harian</span>
             </a>
 
-            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}" class="sidebar-link">
+            <a
+                data-tab
+                href="{{ url_for('dashboard.akses_per_jam') }}"
+                class="sidebar-link {% if request.endpoint == 'dashboard.akses_per_jam' %}active{% endif %}">
                 <i class="bx bx-time-five"></i>
                 <span>Akses Per Jam</span>
             </a>
 
-            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}" class="sidebar-link">
+            <a
+                data-tab
+                href="{{ url_for('dashboard.laporan_bulanan') }}"
+                class="sidebar-link {% if request.endpoint == 'dashboard.laporan_bulanan' %}active{% endif %}">
                 <i class="bx bx-file"></i>
                 <span>Laporan Bulanan</span>
             </a>
 
-            <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link">
+            {% if session.get('role') == 'admin' %}
+            <a
+                data-tab
+                href="{{ url_for('dashboard.admin_mahasiswa') }}"
+                class="sidebar-link {% if request.endpoint == 'dashboard.admin_mahasiswa' %}active{% endif %}"
+                {% if request.endpoint == 'dashboard.admin_mahasiswa' %}aria-current="page"{% endif %}>
+                <i class="bx bx-group"></i>
+                <span>Data Mahasiswa</span>
+            </a>
+            {% endif %}
+
+            <a
+                data-tab
+                href="{{ url_for('dashboard.pengaturan') }}"
+                class="sidebar-link {% if request.endpoint == 'dashboard.pengaturan' %}active{% endif %}">
                 <i class="bx bx-cog"></i>
                 <span>Pengaturan</span>
             </a>
@@ -90,8 +122,7 @@
                     class="icon-button"
                     aria-label="Sembunyikan sidebar"
                     aria-expanded="true"
-                    title="Sembunyikan sidebar"
-                >
+                    title="Sembunyikan sidebar">
                     <i class="bx bx-menu"></i>
                 </button>
 
@@ -106,7 +137,11 @@
 
                 <div class="notification-wrap">
 
-                    <button id="notifBtn" type="button" class="notification-button" aria-label="Notifikasi">
+                    <button
+                        id="notifBtn"
+                        type="button"
+                        class="notification-button"
+                        aria-label="Notifikasi">
                         <i class="bx bxs-bell"></i>
                         <span id="notifCount" class="hidden">0</span>
                     </button>
@@ -122,6 +157,7 @@
                     <span class="user-avatar">
                         <i class="bx bx-user"></i>
                     </span>
+
                     <span class="user-label">
                         {{ session.get('username', 'Pengguna') }}
                     </span>
@@ -139,6 +175,7 @@
                     <div class="stat-icon">
                         <i class="bx bx-scan"></i>
                     </div>
+
                     <div>
                         <p>Total Scan Hari Ini</p>
                         <strong id="total-scan">0</strong>
@@ -149,6 +186,7 @@
                     <div class="stat-icon">
                         <i class="bx bx-log-in-circle"></i>
                     </div>
+
                     <div>
                         <p>Kendaraan Masuk</p>
                         <strong id="scan-masuk">0</strong>
@@ -159,6 +197,7 @@
                     <div class="stat-icon">
                         <i class="bx bx-log-out-circle"></i>
                     </div>
+
                     <div>
                         <p>Kendaraan Keluar</p>
                         <strong id="scan-keluar">0</strong>
@@ -169,6 +208,7 @@
                     <div class="stat-icon">
                         <i class="bx bx-error-circle"></i>
                     </div>
+
                     <div>
                         <p>Scan Ditolak</p>
                         <strong id="scan-invalid">0</strong>
@@ -261,8 +301,8 @@
                     <canvas
                         id="grafikHarian"
                         role="img"
-                        aria-label="Grafik perbandingan kendaraan masuk dan keluar setiap hari"
-                    ></canvas>
+                        aria-label="Grafik perbandingan kendaraan masuk dan keluar setiap hari">
+                    </canvas>
                 </div>
 
             </section>
@@ -309,9 +349,11 @@
         );
 
         try {
-            localStorage.setItem(storageKey, hidden ? '1' : '0');
-        } catch (error) {
-        }
+            localStorage.setItem(
+                storageKey,
+                hidden ? '1' : '0'
+            );
+        } catch (error) {}
     }
 
     toggleButton.addEventListener('click', () => {
