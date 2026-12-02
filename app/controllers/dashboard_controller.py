@@ -8,13 +8,20 @@ from flask import (
     session,
     url_for,
 )
+import csv
+import io
+import re
+import os
+import pytesseract
+from PIL import Image
 from functools import wraps
 from werkzeug.security import generate_password_hash
 from app.models.db_models import ParkirLog, User, Mahasiswa
 from app.models.parkir_model import ParkirModel
 
 dashboard_bp = Blueprint("dashboard", __name__, url_prefix="")
-
+# Konfigurasi Tesseract OCR
+pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
 def login_required(f):
     @wraps(f)
@@ -339,19 +346,19 @@ def pengaturan():
 # ============================================================
 # MANAJEMEN DATA MAHASISWA (Hanya untuk Admin)
 # ============================================================
+
+
 @dashboard_bp.route("/admin/mahasiswa", methods=["GET"])
 @login_required
-@role_required("admin")  # Hanya admin yang bisa akses
+@role_required("admin")
 def admin_mahasiswa():
-    # Ambil semua data mahasiswa dari database
     list_mahasiswa = Mahasiswa.objects().order_by("npm")
-
-    return render_template(
-        "admin_mahasiswa.html",  # Nama file HTML yang akan kita buat
-        mahasiswa=list_mahasiswa,
-    )
+    return render_template("admin_mahasiswa.html", mahasiswa=list_mahasiswa)
 
 
+# ------------------------------------------------------------
+# A. INPUT MANUAL (Sudah ada, disempurnakan sedikit)
+# ------------------------------------------------------------
 @dashboard_bp.route("/admin/mahasiswa/tambah", methods=["POST"])
 @login_required
 @role_required("admin")
@@ -364,18 +371,23 @@ def tambah_mahasiswa():
         flash("NPM dan Nama tidak boleh kosong!", "error")
         return redirect(url_for("dashboard.admin_mahasiswa"))
 
-    # Cek apakah NPM sudah ada di database
+    # Validasi NPM harus angka (opsional, sesuaikan dengan aturan kampus)
+    if not re.fullmatch(r"\d{6,}", npm):
+        flash("NPM harus berupa angka minimal 6 digit.", "error")
+        return redirect(url_for("dashboard.admin_mahasiswa"))
+
     if Mahasiswa.objects(npm=npm).first():
         flash(f"Mahasiswa dengan NPM {npm} sudah terdaftar!", "warning")
         return redirect(url_for("dashboard.admin_mahasiswa"))
 
-    # Simpan ke database
     Mahasiswa(npm=npm, nama=nama, nomor=nomor, aktif=True).save()
     flash(f"Mahasiswa {nama} berhasil ditambahkan!", "success")
-
     return redirect(url_for("dashboard.admin_mahasiswa"))
 
 
+# ------------------------------------------------------------
+# B. HAPUS MAHASISWA (Sudah ada)
+# ------------------------------------------------------------
 @dashboard_bp.route("/admin/mahasiswa/hapus/<npm>", methods=["POST"])
 @login_required
 @role_required("admin")
@@ -389,3 +401,198 @@ def hapus_mahasiswa(npm):
         flash("Mahasiswa tidak ditemukan.", "error")
 
     return redirect(url_for("dashboard.admin_mahasiswa"))
+
+
+# ------------------------------------------------------------
+# C. IMPORT CSV
+# ------------------------------------------------------------
+@dashboard_bp.route("/admin/mahasiswa/import-csv", methods=["POST"])
+@login_required
+@role_required("admin")
+def import_csv_mahasiswa():
+    file = request.files.get("csv_file")
+
+    if not file or file.filename == "":
+        return jsonify({"success": False, "message": "File CSV belum dipilih."}), 400
+
+    if not file.filename.lower().endswith(".csv"):
+        return jsonify({"success": False, "message": "File harus berformat .csv"}), 400
+
+    raw_bytes = file.read()
+
+    try:
+        raw_text = raw_bytes.decode("utf-8-sig")  # utf-8-sig untuk buang BOM Excel
+    except UnicodeDecodeError:
+        raw_text = raw_bytes.decode("latin-1")
+
+    reader = csv.DictReader(io.StringIO(raw_text))
+    header = {(c or "").strip().lower() for c in (reader.fieldnames or [])}
+
+    if not {"npm", "nama"}.issubset(header):
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "message": "Header CSV harus berisi kolom: npm, nama",
+                }
+            ),
+            400,
+        )
+
+    berhasil, dilewati, errors = 0, 0, []
+    seen = set()
+
+    for idx, row in enumerate(reader, start=2):
+        npm = (row.get("npm") or "").strip()
+        nama = (row.get("nama") or "").strip()
+
+        if not npm or not nama:
+            dilewati += 1
+            errors.append({"baris": idx, "alasan": "NPM atau nama kosong"})
+            continue
+
+        if not re.fullmatch(r"\d{6,}", npm):
+            dilewati += 1
+            errors.append(
+                {"baris": idx, "alasan": f"NPM '{npm}' bukan numerik minimal 6 digit"}
+            )
+            continue
+
+        if npm in seen:
+            dilewati += 1
+            errors.append(
+                {"baris": idx, "alasan": f"NPM '{npm}' duplikat di dalam file"}
+            )
+            continue
+
+        if Mahasiswa.objects(npm=npm).first():
+            dilewati += 1
+            errors.append(
+                {"baris": idx, "alasan": f"NPM '{npm}' sudah ada di database"}
+            )
+            continue
+
+        try:
+            # Untuk CSV, nomor diisi string kosong, aktif True
+            Mahasiswa(npm=npm, nama=nama, nomor="", aktif=True).save()
+            seen.add(npm)
+            berhasil += 1
+        except Exception as e:
+            dilewati += 1
+            errors.append({"baris": idx, "alasan": f"Gagal simpan: {str(e)}"})
+
+    return jsonify(
+        {
+            "success": True,
+            "berhasil": berhasil,
+            "dilewati": dilewati,
+            "errors": errors,
+        }
+    )
+
+
+# ------------------------------------------------------------
+# D. OCR TAHAP 1 — Baca Gambar (TIDAK menyimpan)
+# ------------------------------------------------------------
+@dashboard_bp.route("/admin/mahasiswa/ocr", methods=["POST"])
+@login_required
+@role_required("admin")
+def ocr_mahasiswa():
+    file = request.files.get("image_file")
+    if not file or file.filename == "":
+        return jsonify({"success": False, "message": "File gambar belum dipilih."}), 400
+
+    allowed_ext = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+    ext = os.path.splitext(file.filename.lower())[1]
+
+    if ext not in allowed_ext:
+        return (
+            jsonify({"success": False, "message": "Format gambar tidak didukung."}),
+            400,
+        )
+
+    try:
+        image = Image.open(file.stream)
+        image.load()  # Paksa baca penuh, deteksi file corrupt
+    except Exception:
+        return jsonify({"success": False, "message": "Gambar tidak valid."}), 400
+
+    try:
+        # Proses OCR
+        teks = pytesseract.image_to_string(image)
+    except Exception as e:
+        return (
+            jsonify({"success": False, "message": f"Gagal memproses OCR: {str(e)}"}),
+            500,
+        )
+
+    data = []
+    # Ekstraksi teks menjadi NPM dan Nama menggunakan Regex
+    for line in teks.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+
+        # Mencari pola: (6+ digit angka) diikuti (spasi/tab/koma) lalu (teks nama)
+        m = re.match(r"(\d{6,})\s*[,;\t ]+\s*(.+)", line)
+        if m:
+            data.append({"npm": m.group(1), "nama": m.group(2).strip()})
+
+    # Kembalikan JSON, frontend akan menampilkannya di tabel review
+    return jsonify({"success": True, "data": data})
+
+
+# ------------------------------------------------------------
+# E. OCR TAHAP 2 — Simpan Hasil Review Admin
+# ------------------------------------------------------------
+@dashboard_bp.route("/admin/mahasiswa/ocr/simpan", methods=["POST"])
+@login_required
+@role_required("admin")
+def simpan_hasil_ocr():
+    payload = request.get_json(silent=True) or {}
+    items = payload.get("data", [])
+
+    if not isinstance(items, list) or not items:
+        return jsonify({"success": False, "message": "Data kosong."}), 400
+
+    berhasil, dilewati, errors = 0, 0, []
+    seen = set()
+
+    for i, item in enumerate(items, start=1):
+        npm = str(item.get("npm", "")).strip()
+        nama = str(item.get("nama", "")).strip()
+
+        if not npm or not nama:
+            dilewati += 1
+            errors.append({"baris": i, "alasan": "NPM atau nama kosong"})
+            continue
+        if not re.fullmatch(r"\d{6,}", npm):
+            dilewati += 1
+            errors.append({"baris": i, "alasan": f"NPM '{npm}' tidak valid"})
+            continue
+        if npm in seen:
+            dilewati += 1
+            errors.append({"baris": i, "alasan": f"NPM '{npm}' duplikat di payload"})
+            continue
+        if Mahasiswa.objects(npm=npm).first():
+            dilewati += 1
+            errors.append({"baris": i, "alasan": f"NPM '{npm}' sudah ada"})
+            continue
+
+        try:
+            # Untuk OCR, nomor diisi string kosong, aktif True
+            Mahasiswa(npm=npm, nama=nama, nomor="", aktif=True).save()
+            seen.add(npm)
+            berhasil += 1
+        except Exception as e:
+            dilewati += 1
+            errors.append({"baris": i, "alasan": f"Gagal simpan: {str(e)}"})
+
+    return jsonify(
+        {
+            "success": True,
+            "berhasil": berhasil,
+            "dilewati": dilewati,
+            "errors": errors,
+        }
+    )

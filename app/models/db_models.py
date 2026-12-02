@@ -33,7 +33,7 @@ class ParkirLog(Document):
 class Mahasiswa(Document):
     npm = StringField(required=True, unique=True)
     nama = StringField(required=True)
-    nomor = StringField()  # nomor kartu/QR (misal "041104")
+    nomor = StringField(default="")
     aktif = BooleanField(default=True)
     created_at = DateTimeField(default=datetime.utcnow)
 

@@ -1,4 +1,6 @@
-
+/* =========================================================
+   LAYOUT UTAMA HALAMAN MAHASISWA
+   ========================================================= */
 .mahasiswa-page {
     display: flex;
     flex-direction: column;
@@ -6,32 +8,55 @@
     min-height: calc(100vh - 115px);
     padding-bottom: 24px;
 }
-
 .mahasiswa-layout {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px;
-    align-items: stretch;
+    align-items: stretch; /* PENTING: Ubah ke stretch agar tinggi card kiri & kanan sama */
     width: 100%;
 }
 
 .mahasiswa-form-card,
 .mahasiswa-table-card {
     min-width: 0;
-    min-height: 620px;
     background: var(--card-bg, #ffffff);
     border: 1px solid var(--border-color, #e2e8f0);
     border-radius: 20px;
     overflow: hidden;
     box-shadow: 0 5px 20px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: column;
+    height: 100%; /* Agar memenuhi wadah grid */
+}
+/* Khusus panel tabel agar bisa di-scroll internal */
+.mahasiswa-table-card {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 100px); /* Maksimal setinggi layar */
 }
 
+/* =========================================================
+   STICKY FORM KIRI (Hanya di Desktop)
+   ========================================================= */
+@media (min-width: 1024px) {
+    .mahasiswa-form-card {
+        position: sticky;
+        top: 90px; /* Jarak dari topbar atas */
+        max-height: calc(100vh - 110px);
+        overflow-y: auto; /* Jika form OCR/CSV terlalu panjang, form yang scroll, bukan halaman */
+    }
+}
+
+/* =========================================================
+   HEADING CARD
+   ========================================================= */
 .mahasiswa-card-heading {
     display: flex;
     align-items: center;
     gap: 15px;
     padding: 24px;
     border-bottom: 1px solid var(--border-color, #e2e8f0);
+    flex-shrink: 0; /* Agar header tidak mengecil saat tabel di-scroll */
 }
 
 .mahasiswa-heading-icon {
@@ -61,6 +86,20 @@
     line-height: 1.5;
 }
 
+.mahasiswa-count {
+    margin-left: auto;
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   INPUT TABS (MANUAL, GAMBAR, CSV)
+   ========================================================= */
 .input-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -111,6 +150,9 @@
     display: block;
 }
 
+/* =========================================================
+   FORM INPUT MANUAL
+   ========================================================= */
 .mahasiswa-form {
     display: flex;
     flex-direction: column;
@@ -186,6 +228,9 @@
     transform: none;
 }
 
+/* =========================================================
+   FORM UPLOAD (OCR & CSV)
+   ========================================================= */
 .upload-content {
     display: flex;
     flex-direction: column;
@@ -288,6 +333,9 @@
     margin-top: 18px;
 }
 
+/* =========================================================
+   HASIL OCR
+   ========================================================= */
 .ocr-result-section {
     margin: 0 24px 24px;
     padding-top: 19px;
@@ -416,6 +464,9 @@
     font-size: 17px;
 }
 
+/* =========================================================
+   KOMPONEN FILE (CSV)
+   ========================================================= */
 .file-info {
     display: flex;
     align-items: center;
@@ -499,20 +550,14 @@
     color: #991b1b;
 }
 
-.mahasiswa-count {
-    margin-left: auto;
-    padding: 8px 14px;
-    border-radius: 20px;
-    background: #eff6ff;
-    color: #2563eb;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
+/* =========================================================
+   TABEL DAFTAR MAHASISWA (KANAN)
+   ========================================================= */
 .mahasiswa-table-wrapper {
     width: 100%;
     overflow-x: auto;
+    overflow-y: auto; /* Memungkinkan scroll di dalam tabel */
+    flex: 1; /* Mengisi sisa ruang card */
 }
 
 .mahasiswa-table {
@@ -524,6 +569,9 @@
 
 .mahasiswa-table thead {
     background: var(--table-header-bg, #f8fafc);
+    position: sticky;
+    top: 0;
+    z-index: 10; /* Agar header tabel tetap terlihat saat di-scroll */
 }
 
 .mahasiswa-table th {
@@ -616,6 +664,61 @@
     font-size: 13px;
 }
 
+/* =========================================================
+   PAGINATION
+   ========================================================= */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-top: 1px solid #e2e8f0;
+    background-color: #fff;
+    border-bottom-left-radius: 20px;
+    border-bottom-right-radius: 20px;
+    flex-shrink: 0; /* Mencegah pagination terlipat */
+}
+
+.pagination-info {
+    font-size: 0.875rem;
+    color: #64748b;
+}
+
+.pagination-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.page-btn {
+    padding: 6px 12px;
+    border: 1px solid #cbd5e1;
+    background-color: #fff;
+    border-radius: 6px;
+    color: #475569;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.page-btn:hover:not(:disabled) {
+    background-color: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+.page-btn.active {
+    background-color: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+}
+
+.page-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   FLASH MESSAGES & FOOTER
+   ========================================================= */
 .flash-container {
     display: flex;
     flex-direction: column;
@@ -681,6 +784,9 @@
     color: var(--text-primary, #334155);
 }
 
+/* =========================================================
+   RESPONSIVE (MEDIA QUERIES)
+   ========================================================= */
 @media (max-width: 1100px) {
     .mahasiswa-layout {
         gap: 16px;
@@ -719,6 +825,13 @@
     .mahasiswa-table-card {
         min-height: auto;
         width: 100%;
+        max-height: none; /* Hilangkan batasan tinggi di mobile */
+    }
+    
+    /* Matikan sticky di mobile */
+    .mahasiswa-form-card {
+        position: relative;
+        top: 0;
     }
 }
 
