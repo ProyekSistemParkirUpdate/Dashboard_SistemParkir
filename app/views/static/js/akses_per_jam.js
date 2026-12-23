@@ -26,6 +26,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 );
             }
 
+            // Isi kartu statistik dari respons /api/v1/dashboard/hourly.
+            const totalMasuk = data.total_masuk
+                ?? (data.masuk || []).reduce((sum, n) => sum + Number(n || 0), 0);
+            const totalKeluar = data.total_keluar
+                ?? (data.keluar || []).reduce((sum, n) => sum + Number(n || 0), 0);
+
+            const totalMasukEl = document.getElementById('totalMasuk');
+            const totalKeluarEl = document.getElementById('totalKeluar');
+            const totalAksesEl = document.getElementById('totalAkses');
+
+            if (totalMasukEl) totalMasukEl.textContent = totalMasuk;
+            if (totalKeluarEl) totalKeluarEl.textContent = totalKeluar;
+            if (totalAksesEl) totalAksesEl.textContent = totalMasuk + totalKeluar;
+
             if (grafikPerJam) {
                 grafikPerJam.destroy();
             }

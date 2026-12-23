@@ -1,0 +1,21 @@
+{
+  "runs": [
+    {
+      "mode": "in-process flask test_client",
+      "requests": 100,
+      "workers": 5,
+      "latency": {
+        "count": 100,
+        "min_ms": 6.0177,
+        "avg_ms": 27.294182,
+        "p50_ms": 20.2606,
+        "p95_ms": 67.052,
+        "p99_ms": 78.3131,
+        "max_ms": 78.6596
+      },
+      "throughput_req_s": 177.70666352007402,
+      "success_rate_pct": 100.0,
+      "error_rate_pct": 0.0
+    }
+  ]
+}

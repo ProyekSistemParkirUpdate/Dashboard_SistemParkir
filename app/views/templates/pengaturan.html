@@ -8,6 +8,7 @@
     <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/frontend-polish.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/grafik-harian-page.css') }}">
 
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
@@ -38,44 +39,44 @@
         </div>
 
         <nav class="sidebar-nav" aria-label="Navigasi utama">
-
-            <a data-tab href="{{ url_for('dashboard.index') }}" class="sidebar-link">
+            <a data-tab href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}"{% if request.endpoint == 'dashboard.index' %} aria-current="page"{% endif %}>
                 <i class="bx bx-home-smile"></i>
-                <span>Dashboard</span>
+                <span>Beranda</span>
             </a>
 
-            <a data-tab href="{{ url_for('dashboard.profile') }}" class="sidebar-link">
-                <i class="bx bx-user-circle"></i>
-                <span>Profile</span>
+            <a data-tab href="{{ url_for('dashboard.riwayat') }}" class="sidebar-link {% if request.endpoint == 'dashboard.riwayat' %}active{% endif %}"{% if request.endpoint == 'dashboard.riwayat' %} aria-current="page"{% endif %}>
+                <i class="bx bx-history"></i>
+                <span>Riwayat Parkir</span>
             </a>
 
-            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}" class="sidebar-link">
+            {% if session.get('role') == 'admin' %}
+                <a data-tab href="{{ url_for('dashboard.admin_mahasiswa') }}" class="sidebar-link {% if request.endpoint == 'dashboard.admin_mahasiswa' %}active{% endif %}"{% if request.endpoint == 'dashboard.admin_mahasiswa' %} aria-current="page"{% endif %}>
+                    <i class="bx bx-group"></i>
+                    <span>Data Mahasiswa</span>
+                </a>
+            {% endif %}
+
+            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}" class="sidebar-link {% if request.endpoint == 'dashboard.grafik_harian' %}active{% endif %}"{% if request.endpoint == 'dashboard.grafik_harian' %} aria-current="page"{% endif %}>
                 <i class="bx bx-line-chart"></i>
                 <span>Grafik Harian</span>
             </a>
 
-            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}" class="sidebar-link">
+            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}" class="sidebar-link {% if request.endpoint == 'dashboard.akses_per_jam' %}active{% endif %}"{% if request.endpoint == 'dashboard.akses_per_jam' %} aria-current="page"{% endif %}>
                 <i class="bx bx-time-five"></i>
                 <span>Akses Per Jam</span>
             </a>
 
-            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}" class="sidebar-link">
+            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}" class="sidebar-link {% if request.endpoint == 'dashboard.laporan_bulanan' %}active{% endif %}"{% if request.endpoint == 'dashboard.laporan_bulanan' %} aria-current="page"{% endif %}>
                 <i class="bx bx-file"></i>
                 <span>Laporan Bulanan</span>
             </a>
 
-            {% if session.get('role') == 'admin' %}
-            <a
-                data-tab
-                href="{{ url_for('dashboard.admin_mahasiswa') }}"
-                class="sidebar-link {% if request.endpoint == 'dashboard.admin_mahasiswa' %}active{% endif %}"
-                {% if request.endpoint == 'dashboard.admin_mahasiswa' %}aria-current="page"{% endif %}>
-                <i class="bx bx-group"></i>
-                <span>Data Mahasiswa</span>
+            <a data-tab href="{{ url_for('dashboard.profile') }}" class="sidebar-link {% if request.endpoint == 'dashboard.profile' %}active{% endif %}"{% if request.endpoint == 'dashboard.profile' %} aria-current="page"{% endif %}>
+                <i class="bx bx-user-circle"></i>
+                <span>Profil</span>
             </a>
-            {% endif %}
 
-            <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link active" aria-current="page">
+            <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link {% if request.endpoint == 'dashboard.pengaturan' %}active{% endif %}"{% if request.endpoint == 'dashboard.pengaturan' %} aria-current="page"{% endif %}>
                 <i class="bx bx-cog"></i>
                 <span>Pengaturan</span>
             </a>
@@ -140,8 +141,9 @@
                 </div>
 
                 <div class="topbar-user">
-                    <span class="user-avatar">
-                        <i class="bx bx-user"></i>
+                    <span class="user-avatar topbar-avatar-wrap">
+                        <i class="bx bx-user" aria-hidden="true"></i>
+                        <img class="topbar-avatar-img{% if not session.get('foto_profil') %} is-photo-hidden{% endif %}" {% if session.get('foto_profil') %}src="{{ url_for('static', filename='uploads/profile/' + session.get('foto_profil')) }}"{% endif %} alt="Foto profil {{ session.get('username', 'Pengguna') }}">
                     </span>
 
                     <span class="user-label">
@@ -425,58 +427,7 @@
 })();
 </script>
 
-<script>
-(() => {
-    const app = document.getElementById("app");
-    const toggleButton = document.getElementById("sidebar-toggle");
-    const storageKey = "ulbiparkir-sidebar-hidden";
 
-    if (!app || !toggleButton) return;
-
-    function setSidebarHidden(hidden) {
-        app.classList.toggle("sidebar-hidden", hidden);
-
-        toggleButton.setAttribute("aria-expanded", String(!hidden));
-        toggleButton.setAttribute(
-            "aria-label",
-            hidden ? "Tampilkan sidebar" : "Sembunyikan sidebar"
-        );
-
-        toggleButton.setAttribute(
-            "title",
-            hidden ? "Tampilkan sidebar" : "Sembunyikan sidebar"
-        );
-
-        try {
-            localStorage.setItem(storageKey, hidden ? "1" : "0");
-        } catch (error) {
-            console.warn("Status sidebar tidak dapat disimpan.");
-        }
-    }
-
-    toggleButton.addEventListener("click", () => {
-        const isHidden = app.classList.contains("sidebar-hidden");
-        setSidebarHidden(!isHidden);
-    });
-
-    try {
-        setSidebarHidden(localStorage.getItem(storageKey) === "1");
-    } catch (error) {
-        setSidebarHidden(false);
-    }
-
-    document.addEventListener("click", event => {
-        if (
-            window.matchMedia("(max-width: 760px)").matches &&
-            !app.classList.contains("sidebar-hidden") &&
-            !event.target.closest("#app-sidebar") &&
-            !event.target.closest("#sidebar-toggle")
-        ) {
-            setSidebarHidden(true);
-        }
-    });
-})();
-</script>
 
 </body>
 </html>

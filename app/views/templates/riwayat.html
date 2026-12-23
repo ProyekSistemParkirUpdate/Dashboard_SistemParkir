@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="icon" href="{{ url_for('static', filename='image/ulbi.png') }}" type="image/png">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar-layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/frontend-polish.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/grafik-harian-page.css') }}">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <title>Riwayat Parkir - ULBIParkir</title>
+
+    <style>
+        .riwayat-page { display: flex; flex-direction: column; gap: 22px; }
+        .riwayat-filters {
+            display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+            padding: 20px 23px; border: 1px solid #dbeafe; border-radius: 18px; background: #fff;
+        }
+        .riwayat-filters label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+        .riwayat-filters input, .riwayat-filters select {
+            padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-weight: 400;
+        }
+        .riwayat-table-wrap { overflow-x: auto; background: #fff; border: 1px solid #dbeafe; border-radius: 18px; padding: 8px 12px; }
+        .riwayat-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .riwayat-table th, .riwayat-table td { padding: 10px 8px; text-align: left; border-top: 1px solid #e2e8f0; }
+        .riwayat-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+        .riwayat-pagination { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+        .riwayat-pagination button {
+            padding: 8px 16px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; cursor: pointer;
+        }
+        .riwayat-pagination button:disabled { opacity: .45; cursor: not-allowed; }
+        .riwayat-status-masuk { color: #16a34a; font-weight: 600; }
+        .riwayat-status-keluar { color: #2563eb; font-weight: 600; }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900">
+<div id="app" class="app-shell">
+
+    <aside id="app-sidebar" class="app-sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-logo">
+                <img src="{{ url_for('static', filename='image/ulbi.png') }}" alt="Logo ULBI">
+            </div>
+            <div class="sidebar-brand-text">
+                <h1>ULBIParkir</h1>
+                <p>Sistem Parkir Kampus</p>
+            </div>
+        </div>
+
+        <div class="sidebar-section-label">MENU UTAMA</div>
+
+        <nav class="sidebar-nav" aria-label="Navigasi utama">
+            <a data-tab href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}"{% if request.endpoint == 'dashboard.index' %} aria-current="page"{% endif %}>
+                <i class="bx bx-home-smile"></i>
+                <span>Beranda</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.riwayat') }}" class="sidebar-link {% if request.endpoint == 'dashboard.riwayat' %}active{% endif %}"{% if request.endpoint == 'dashboard.riwayat' %} aria-current="page"{% endif %}>
+                <i class="bx bx-history"></i>
+                <span>Riwayat Parkir</span>
+            </a>
+
+            {% if session.get('role') == 'admin' %}
+                <a data-tab href="{{ url_for('dashboard.admin_mahasiswa') }}" class="sidebar-link {% if request.endpoint == 'dashboard.admin_mahasiswa' %}active{% endif %}"{% if request.endpoint == 'dashboard.admin_mahasiswa' %} aria-current="page"{% endif %}>
+                    <i class="bx bx-group"></i>
+                    <span>Data Mahasiswa</span>
+                </a>
+            {% endif %}
+
+            <a data-tab href="{{ url_for('dashboard.grafik_harian') }}" class="sidebar-link {% if request.endpoint == 'dashboard.grafik_harian' %}active{% endif %}"{% if request.endpoint == 'dashboard.grafik_harian' %} aria-current="page"{% endif %}>
+                <i class="bx bx-line-chart"></i>
+                <span>Grafik Harian</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.akses_per_jam') }}" class="sidebar-link {% if request.endpoint == 'dashboard.akses_per_jam' %}active{% endif %}"{% if request.endpoint == 'dashboard.akses_per_jam' %} aria-current="page"{% endif %}>
+                <i class="bx bx-time-five"></i>
+                <span>Akses Per Jam</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.laporan_bulanan') }}" class="sidebar-link {% if request.endpoint == 'dashboard.laporan_bulanan' %}active{% endif %}"{% if request.endpoint == 'dashboard.laporan_bulanan' %} aria-current="page"{% endif %}>
+                <i class="bx bx-file"></i>
+                <span>Laporan Bulanan</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.profile') }}" class="sidebar-link {% if request.endpoint == 'dashboard.profile' %}active{% endif %}"{% if request.endpoint == 'dashboard.profile' %} aria-current="page"{% endif %}>
+                <i class="bx bx-user-circle"></i>
+                <span>Profil</span>
+            </a>
+
+            <a data-tab href="{{ url_for('dashboard.pengaturan') }}" class="sidebar-link {% if request.endpoint == 'dashboard.pengaturan' %}active{% endif %}"{% if request.endpoint == 'dashboard.pengaturan' %} aria-current="page"{% endif %}>
+                <i class="bx bx-cog"></i>
+                <span>Pengaturan</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('dashboard.logout') }}" class="sidebar-action logout-link">
+                <i class="bx bx-log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-area">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" id="sidebar-toggle" class="icon-button" aria-label="Sembunyikan sidebar" aria-expanded="true">
+                    <i class="bx bx-menu"></i>
+                </button>
+                <div>
+                    <h2>Riwayat Parkir</h2>
+                    <p>Telusuri seluruh aktivitas kendaraan masuk dan keluar</p>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <div class="topbar-user">
+                    <span class="user-avatar topbar-avatar-wrap"><i class="bx bx-user" aria-hidden="true"></i><img class="topbar-avatar-img{% if not session.get('foto_profil') %} is-photo-hidden{% endif %}" {% if session.get('foto_profil') %}src="{{ url_for('static', filename='uploads/profile/' + session.get('foto_profil')) }}"{% endif %} alt="Foto profil {{ session.get('username', 'Pengguna') }}"></span>
+                    <span class="user-label">{{ current_user.username if current_user else '' }}</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="dashboard-content riwayat-page">
+            <section class="riwayat-filters" aria-label="Filter riwayat parkir">
+                <label>Tanggal Mulai
+                    <input type="date" id="filterStartDate">
+                </label>
+                <label>Tanggal Akhir
+                    <input type="date" id="filterEndDate">
+                </label>
+                <label>Status
+                    <select id="filterStatus">
+                        <option value="">Semua</option>
+                        <option value="masuk">Masuk</option>
+                        <option value="keluar">Keluar</option>
+                    </select>
+                </label>
+                <label>NPM
+                    <input type="text" id="filterNpm" placeholder="Cari NPM">
+                </label>
+                <label>Jurusan
+                    <select id="filterKodeJurusan">
+                        <option value="">Semua Jurusan</option>
+                        {% for jurusan in jurusan_options %}
+                        <option value="{{ jurusan.kode_jurusan }}">{{ jurusan.nama_jurusan }}</option>
+                        {% endfor %}
+                        <option value="{{ kode_belum_terdaftar }}">Belum Terdaftar</option>
+                    </select>
+                </label>
+                <button type="button" id="btnTerapkanFilter" class="btn-primary">Terapkan</button>
+                <button type="button" id="btnResetFilter">Reset</button>
+            </section>
+
+            <p id="riwayatError" class="text-red-600" hidden></p>
+
+            <section class="riwayat-table-wrap">
+                <table class="riwayat-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable" data-sort="waktu_masuk" tabindex="0">Waktu Masuk</th>
+                            <th class="sortable" data-sort="waktu_keluar" tabindex="0">Waktu Keluar</th>
+                            <th class="sortable" data-sort="kode_jurusan" tabindex="0">Jurusan</th>
+                            <th class="sortable" data-sort="npm" tabindex="0">NPM</th>
+                            <th class="sortable" data-sort="nama" tabindex="0">Nama</th>
+                            <th>Status</th>
+                            <th>Durasi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="riwayatBody">
+                        <tr><td colspan="7" class="text-center text-slate-400 py-4">Memuat riwayat...</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <div class="riwayat-pagination">
+                <button type="button" id="btnPrevPage">Sebelumnya</button>
+                <span id="infoPagination">-</span>
+                <button type="button" id="btnNextPage">Berikutnya</button>
+            </div>
+        </main>
+    </div>
+</div>
+
+
+<script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/riwayat.js') }}"></script>
+
+</body>
+</html>

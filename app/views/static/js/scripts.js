@@ -1,5 +1,56 @@
 document.addEventListener("DOMContentLoaded", function () {
 
+    // ==========================================
+    // 0. SIDEBAR TOGGLE TERPUSAT
+    // ==========================================
+
+    const sidebarApp = document.getElementById("app");
+    const sidebarToggleBtn = document.getElementById("sidebar-toggle");
+
+    if (sidebarApp && sidebarToggleBtn) {
+        const sidebarStorageKey = "ulbiparkir-sidebar-hidden";
+
+        function setSidebarHidden(hidden) {
+            sidebarApp.classList.toggle("sidebar-hidden", hidden);
+            sidebarToggleBtn.setAttribute(
+                "aria-expanded",
+                hidden ? "false" : "true"
+            );
+            sidebarToggleBtn.setAttribute(
+                "aria-label",
+                hidden ? "Tampilkan sidebar" : "Sembunyikan sidebar"
+            );
+            try {
+                localStorage.setItem(sidebarStorageKey, hidden ? "1" : "0");
+            } catch (error) {}
+        }
+
+        sidebarToggleBtn.addEventListener("click", () => {
+            setSidebarHidden(
+                !sidebarApp.classList.contains("sidebar-hidden")
+            );
+        });
+
+        try {
+            setSidebarHidden(
+                localStorage.getItem(sidebarStorageKey) === "1"
+            );
+        } catch (error) {
+            setSidebarHidden(false);
+        }
+
+        document.addEventListener("click", event => {
+            if (
+                window.matchMedia("(max-width: 760px)").matches &&
+                !sidebarApp.classList.contains("sidebar-hidden") &&
+                !event.target.closest("#app-sidebar") &&
+                !event.target.closest("#sidebar-toggle")
+            ) {
+                setSidebarHidden(true);
+            }
+        });
+    }
+
 // ==========================================
 // 1. GRAFIK AKSES HARIAN
 // ==========================================
@@ -11,6 +62,10 @@ let chartHarian = null;
 
 async function tampilkanGrafikHarian() {
     if (!canvasGrafik) return;
+
+    // Grafik dashboard hanya untuk halaman utama. Halaman /grafik-harian
+    // memakai grafik_harian.js agar tidak terjadi konflik double Chart.js.
+    if (window.location.pathname !== "/") return;
 
     if (typeof Chart === "undefined") {
         console.error("Chart.js belum dimuat!");
@@ -63,10 +118,17 @@ async function tampilkanGrafikHarian() {
             judulGrafik.textContent = "Grafik Akses 7 Hari Terakhir";
         }
 
-        // Hapus grafik sebelumnya
-        if (chartHarian) {
+        // Hapus grafik sebelumnya, termasuk chart yang dibuat script lain
+        // pada canvas yang sama (mis. grafik_harian.js).
+        const chartYangAda = Chart.getChart(canvasGrafik);
+        if (chartYangAda) {
+            chartYangAda.destroy();
+        }
+
+        if (chartHarian && chartHarian !== chartYangAda) {
             chartHarian.destroy();
         }
+        chartHarian = null;
 
         // Membuat grafik dengan konfigurasi yang sama
         // seperti halaman Grafik Harian
@@ -216,7 +278,7 @@ async function tampilkanGrafikHarian() {
 
     if (logoutBtn) {
         logoutBtn.addEventListener("click", function () {
-            window.location.href = "/login";
+            window.location.href = "/logout";
         });
     }
 
@@ -265,95 +327,6 @@ async function tampilkanGrafikHarian() {
         );
     });
 
-
-    // ==========================================
-    // 5. FILTER DATA PARKIR
-    // ==========================================
-
-    const filterTanggal = document.getElementById("filterTanggal");
-    const tabelParkir = document.getElementById("tabelParkir");
-
-    if (filterTanggal && tabelParkir) {
-
-        filterTanggal.addEventListener("change", async function () {
-
-            const tanggal = this.value;
-
-            if (!tanggal) return;
-
-            try {
-                const response = await fetch(
-                    `/api/parkir?tanggal=${encodeURIComponent(tanggal)}`
-                );
-
-                if (!response.ok) {
-                    throw new Error("Gagal mengambil data parkir");
-                }
-
-                const data = await response.json();
-
-                tabelParkir.innerHTML = "";
-
-                if (data.length === 0) {
-                    tabelParkir.innerHTML = `
-                        <tr>
-                            <td colspan="5"
-                                class="text-center text-slate-400 py-4">
-                                Tidak ada data parkir pada tanggal tersebut
-                            </td>
-                        </tr>
-                    `;
-                    return;
-                }
-
-                data.forEach((row, index) => {
-
-                    const tr = document.createElement("tr");
-                    tr.className = "border-b";
-
-                    const values = [
-                        index + 1,
-                        row.kode_kendaraan,
-                        row.waktu_masuk,
-                        row.waktu_keluar ?? "-",
-                        row.status
-                    ];
-
-                    values.forEach((value, i) => {
-                        const td = document.createElement("td");
-
-                        td.className = "px-3 py-2";
-                        td.textContent = value ?? "-";
-
-                        if (i === 4) {
-                            td.classList.add(
-                                row.status === "IN"
-                                    ? "text-green-600"
-                                    : "text-red-600",
-                                "font-semibold"
-                            );
-                        }
-
-                        tr.appendChild(td);
-                    });
-
-                    tabelParkir.appendChild(tr);
-                });
-
-            } catch (error) {
-                console.error("Kesalahan filter:", error);
-
-                tabelParkir.innerHTML = `
-                    <tr>
-                        <td colspan="5"
-                            class="text-center text-red-500 py-4">
-                            Gagal memuat data
-                        </td>
-                    </tr>
-                `;
-            }
-        });
-    }
 
 });
 

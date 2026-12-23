@@ -1,0 +1,610 @@
+/* =========================================================
+   FE-01 — Toast notifikasi flash() auto-dismiss
+   Dimuat SETELAH style.css / sidebar-layout.css / CSS halaman
+   agar override terhadap .flash-* lama menang secara cascade.
+   Warna kategori mengikuti palet yang sudah dipakai proyek.
+   ========================================================= */
+
+.toast-stack {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    z-index: 12000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.toast-stack .toast-message {
+    pointer-events: auto;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px 16px;
+    border: 1px solid;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+    animation: toast-in 0.3s cubic-bezier(0.21, 1.02, 0.73, 1) both;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.toast-stack .toast-message.is-hiding {
+    opacity: 0;
+    transform: translateX(14px);
+}
+
+/* Warna per kategori — sama dengan .flash-* yang sudah ada,
+   didefinisikan di sini agar halaman login/register (yang tidak
+   memuat sidebar-layout.css) tetap tampil benar. */
+.toast-stack .toast-message.flash-success {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.toast-stack .toast-message.flash-error,
+.toast-stack .toast-message.flash-danger {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.toast-stack .toast-message.flash-warning {
+    border-color: #fde68a;
+    background: #fffbeb;
+    color: #92400e;
+}
+
+.toast-stack .toast-message.flash-info {
+    border-color: #bfdbfe;
+    background: #eff6ff;
+    color: #1e40af;
+}
+
+.toast-message .toast-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+    line-height: 1.2;
+}
+
+.toast-message .toast-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+.toast-close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: -2px -4px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    opacity: 0.65;
+    transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.toast-close:hover,
+.toast-close:focus-visible {
+    opacity: 1;
+    background: rgba(15, 23, 42, 0.08);
+}
+
+/* Progress bar penanda sisa waktu tampil (4,5 detik, sinkron dengan JS) */
+.toast-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: currentColor;
+    opacity: 0.35;
+    transform-origin: left;
+    animation: toast-progress 4.5s linear forwards;
+}
+
+.toast-message:hover .toast-progress,
+.toast-message:focus-within .toast-progress {
+    animation-play-state: paused;
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes toast-progress {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+@media (max-width: 600px) {
+    .toast-stack {
+        top: 12px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+    }
+}
+
+/* =========================================================
+   FE-02 — Modal konfirmasi hapus (pengganti confirm() browser)
+   Memakai .confirm-overlay/.confirm-modal dari style.css;
+   varian bahaya (danger) ditambahkan di sini.
+   ========================================================= */
+
+.frontend-confirm-overlay[hidden] {
+    display: none !important;
+}
+
+.confirm-icon--danger {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.frontend-confirm-modal .frontend-confirm-approve {
+    background: #dc2626;
+}
+
+.frontend-confirm-modal .frontend-confirm-approve:hover {
+    background: #b91c1c;
+}
+
+/* =========================================================
+   FE-03 — Modal Edit Mahasiswa beranimasi & pratinjau foto profil
+   ========================================================= */
+
+/* --- Modal Edit Mahasiswa --- */
+.edit-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 11000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.edit-modal-overlay[hidden] {
+    display: none !important;
+}
+
+.edit-modal-overlay.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.edit-modal-card {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 24px 26px;
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    box-shadow: 0 25px 60px rgba(15, 23, 42, 0.28);
+    transform: translateY(14px) scale(0.97);
+    transition: transform 0.25s ease;
+}
+
+.edit-modal-overlay.show .edit-modal-card {
+    transform: translateY(0) scale(1);
+}
+
+.edit-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.edit-modal-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.edit-modal-icon {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 21px;
+}
+
+.edit-modal-title {
+    margin: 0;
+    color: #172554;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.edit-modal-subtitle {
+    margin: 3px 0 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.edit-modal-close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 17px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.edit-modal-close:hover,
+.edit-modal-close:focus-visible {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.edit-modal-field {
+    display: block;
+    margin-bottom: 14px;
+}
+
+.edit-modal-field span {
+    display: block;
+    margin-bottom: 6px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.edit-modal-field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.edit-modal-field input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.edit-modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 18px;
+}
+
+.edit-modal-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.edit-modal-btn-cancel {
+    background: #f1f5f9;
+    color: #334155;
+}
+
+.edit-modal-btn-cancel:hover,
+.edit-modal-btn-cancel:focus-visible {
+    background: #e2e8f0;
+}
+
+.edit-modal-btn-save {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.edit-modal-btn-save:hover,
+.edit-modal-btn-save:focus-visible {
+    background: #1d4ed8;
+}
+
+/* --- Pratinjau foto profil (halaman Profile) --- */
+.profile-photo-img {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile-photo-preview-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.profile-photo-preview-wrap[hidden] {
+    display: none !important;
+}
+
+.profile-photo-preview {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #dbeafe;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+
+.profile-photo-preview-name {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   FE-04 — Poles Dashboard, tabel & upload mahasiswa, pagination
+   Hanya presentasi: tidak mengubah id/hook JS yang ada.
+   ========================================================= */
+
+/* --- Dashboard (index.html) --- */
+.dashboard-page-polish .stat-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard-page-polish .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.10);
+}
+
+.dashboard-page-polish .history-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* --- Tabel Daftar Mahasiswa (admin_mahasiswa.html) --- */
+.mahasiswa-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mahasiswa-table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+.mahasiswa-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+.mahasiswa-actions-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mahasiswa-actions-cell .mahasiswa-delete,
+.mahasiswa-actions-cell .mahasiswa-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.mahasiswa-actions-cell .mahasiswa-delete:hover,
+.mahasiswa-actions-cell .mahasiswa-edit:hover {
+    filter: brightness(0.97);
+    transform: translateY(-1px);
+}
+
+/* --- Area upload CSV & gambar/OCR (admin_mahasiswa.html) --- */
+.upload-button {
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.upload-button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.18);
+}
+
+.upload-button:focus-visible,
+.input-tab:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.file-info,
+.file-note {
+    border-radius: 10px;
+}
+
+.mahasiswa-submit {
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mahasiswa-submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+}
+
+/* --- Pagination mahasiswa (server-rendered) --- */
+.pagination-container {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+}
+
+.pagination-buttons {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.pagination-btn {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    gap: 2px;
+    transition: background-color 0.2s ease, border-color 0.2s ease,
+        color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pagination-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.pagination-btn.active {
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.30);
+}
+
+.pagination-btn.disabled {
+    color: #94a3b8;
+    background-color: #f8fafc;
+}
+
+@media (max-width: 600px) {
+    .pagination-container {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+
+    .pagination-info {
+        text-align: center;
+    }
+
+    .pagination-buttons {
+        justify-content: center;
+    }
+}
+
+/* =========================================================
+   FE-05 — Foto profil di semua spot profil + ganti/hapus foto
+   Foto menimpa (overlay) inisial/ikon bawaan; bila foto
+   disembunyikan via JS (checkbox hapus), fallback tampil lagi.
+   ========================================================= */
+
+.profile-avatar-wrap {
+    position: relative;
+    overflow: hidden;
+}
+
+.profile-avatar-wrap .profile-avatar-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.topbar-avatar-wrap {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.topbar-avatar-wrap .topbar-avatar-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.is-photo-hidden {
+    display: none !important;
+}
+
+.profile-photo-wrap[hidden] {
+    display: none !important;
+}
+
+.profile-photo-delete {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 14px;
+    color: #b91c1c;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.profile-photo-delete input {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.profile-photo-delete em {
+    color: #64748b;
+    font-weight: 400;
+    font-style: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast-stack .toast-message {
+        animation: none;
+        transition: none;
+    }
+
+    .toast-progress {
+        animation: none;
+    }
+
+    .edit-modal-overlay,
+    .edit-modal-card,
+    .dashboard-page-polish .stat-card,
+    .mahasiswa-actions-cell .mahasiswa-delete,
+    .mahasiswa-actions-cell .mahasiswa-edit,
+    .upload-button,
+    .mahasiswa-submit {
+        transition: none;
+    }
+}

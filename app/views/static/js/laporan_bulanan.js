@@ -9,6 +9,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const bulanInput = document.getElementById("bulan");
     const tahunInput = document.getElementById("tahun");
 
+    // Default periode adalah bulan/tahun saat ini.
+    const tanggalSekarang = new Date();
+    if (bulanInput) bulanInput.value = String(tanggalSekarang.getMonth() + 1);
+    if (tahunInput) tahunInput.value = String(tanggalSekarang.getFullYear());
+
     // ==========================================
     // 2. TOAST NOTIFICATION
     // ==========================================

@@ -5,6 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/frontend-polish.css') }}">
     <title>Register – Sistem Parkir Kampus</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
@@ -21,11 +22,26 @@
         <!-- Flash Messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
+        <div class="toast-stack" role="status" aria-live="polite">
         {% for category, message in messages %}
-        <div class="bg-red-100 text-red-600 px-4 py-3 rounded mb-4">
-            {{ message }}
+        <div class="toast-message flash-message
+            {% if category == 'success' %}flash-success
+            {% elif category == 'error' %}flash-error
+            {% elif category == 'warning' %}flash-warning
+            {% else %}flash-info{% endif %}" data-toast>
+            <i class="bx toast-icon
+                {% if category == 'success' %}bx-check-circle
+                {% elif category == 'error' %}bx-error-circle
+                {% elif category == 'warning' %}bx-error
+                {% else %}bx-info-circle{% endif %}" aria-hidden="true"></i>
+            <span class="toast-text">{{ message }}</span>
+            <button type="button" class="toast-close" data-toast-close aria-label="Tutup notifikasi">
+                <i class="bx bx-x" aria-hidden="true"></i>
+            </button>
+            <span class="toast-progress" aria-hidden="true"></span>
         </div>
         {% endfor %}
+        </div>
         {% endif %}
         {% endwith %}
 
@@ -39,6 +55,7 @@
 
         <!-- Form Register -->
         <form method="POST" action="{{ url_for('dashboard.register') }}" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div>
                 <label class="block text-sm font-medium text-blue-900">Email</label>
                 <input type="email" name="email" placeholder="Masukkan email" required
@@ -66,6 +83,8 @@
         <!-- Footer -->
         <p class="mt-4 text-sm text-slate-500 text-center">© 2025 KampusParkir • Sistem QR</p>
     </div>
+
+    <script src="{{ url_for('static', filename='js/frontend-polish.js') }}"></script>
 </body>
 
 </html>

@@ -5,3 +5,10 @@ flask-socketio>=5.3.2
 paho-mqtt
 eventlet
 tzdata
+python-dotenv
+reportlab
+Pillow
+pytesseract
+dnspython
+pytest
+Flask-WTF>=1.2

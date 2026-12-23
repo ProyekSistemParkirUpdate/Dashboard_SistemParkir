@@ -162,36 +162,29 @@ def test_dashboard_chart_rejects_days_over_31():
 
 
 def test_dashboard_chart_success():
-    from datetime import datetime
     from unittest.mock import MagicMock, patch
+
+    from app.models.db_models import utc_ke_wib, utc_now_naive
 
     app = create_app()
     app.config["TESTING"] = True
 
-    log_masuk = MagicMock()
-    log_masuk.waktu_masuk = datetime.utcnow().replace(
-        hour=10, minute=0, second=0, microsecond=0
-    )
-    log_masuk.waktu_keluar = None
-
-    log_keluar = MagicMock()
-    log_keluar.waktu_masuk = datetime.utcnow().replace(
-        hour=8, minute=0, second=0, microsecond=0
-    )
-    log_keluar.waktu_keluar = datetime.utcnow().replace(
-        hour=9, minute=0, second=0, microsecond=0
-    )
+    hari_ini_wib = utc_ke_wib(utc_now_naive()).date().isoformat()
 
     with app.test_client() as client:
         with client.session_transaction() as session:
             session["user_id"] = "test-user-id"
 
-        with patch("app.controllers.api_controller.ParkirLog.objects") as mock_objects:
-            mock_objects.side_effect = [
-                [log_masuk, log_keluar],
-                [log_keluar],
-            ]
+        mock_collection = MagicMock()
+        mock_collection.aggregate.side_effect = [
+            [{"_id": hari_ini_wib, "jumlah": 2}],
+            [{"_id": hari_ini_wib, "jumlah": 1}],
+        ]
 
+        with patch(
+            "app.controllers.api_controller.ParkirLog._get_collection",
+            return_value=mock_collection,
+        ):
             response = client.get("/api/v1/dashboard/chart?days=7")
 
     assert response.status_code == 200
@@ -206,3 +199,142 @@ def test_dashboard_chart_success():
         assert "tanggal" in item
         assert "masuk" in item
         assert "keluar" in item
+
+
+def test_dashboard_hourly_success():
+    from unittest.mock import MagicMock, patch
+
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = "test-user-id"
+
+        mock_collection = MagicMock()
+        mock_collection.aggregate.side_effect = [
+            [{"_id": 10, "jumlah": 3}],
+            [{"_id": 10, "jumlah": 1}],
+        ]
+
+        with patch(
+            "app.controllers.api_controller.ParkirLog._get_collection",
+            return_value=mock_collection,
+        ):
+            response = client.get("/api/v1/dashboard/hourly?date=2026-01-05")
+
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["total_masuk"] == 3
+    assert data["total_keluar"] == 1
+    assert data["masuk"][10] == 3
+
+
+def test_dashboard_hourly_rejects_loose_date():
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = "test-user-id"
+
+        response = client.get("/api/v1/dashboard/hourly?date=2026-1-5")
+
+    assert response.status_code == 400
+
+
+def test_riwayat_empty_pagination_total_pages_one():
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = "test-user-id"
+
+        with patch("app.controllers.api_controller.ParkirLog.objects") as mock_objects:
+            qs = mock_objects.return_value.order_by.return_value
+            qs.count.return_value = 0
+            qs.skip.return_value.limit.return_value = []
+
+            response = client.get("/api/v1/riwayat")
+
+    assert response.status_code == 200
+    pagination = response.get_json()["pagination"]
+    assert pagination["total_data"] == 0
+    assert pagination["total_pages"] == 1
+
+
+def test_riwayat_rejects_loose_date():
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = "test-user-id"
+
+        response = client.get(
+            "/api/v1/riwayat?start_date=2026-1-5&end_date=2026-01-10"
+        )
+
+    assert response.status_code == 400
+
+
+def test_export_requires_date_filter():
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = "test-user-id"
+            session["role"] = "petugas"
+
+        response = client.get("/api/v1/riwayat/export")
+
+    assert response.status_code == 400
+
+
+def test_export_streams_csv():
+    from unittest.mock import MagicMock, patch
+
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = "test-user-id"
+            session["role"] = "petugas"
+
+        with patch("app.controllers.api_controller.ParkirLog.objects") as mock_objects:
+            mock_objects.return_value.order_by.return_value = []
+
+            response = client.get(
+                "/api/v1/riwayat/export?start_date=2026-01-01&end_date=2026-01-07"
+            )
+
+    assert response.status_code == 200
+    assert "text/csv" in response.content_type
+    assert "Kode Jurusan" in response.get_data(as_text=True)
+
+
+def test_pdf_requires_admin_and_caps_rows():
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = "test-user-id"
+            session["role"] = "petugas"
+
+        response = client.get("/api/v1/laporan-bulanan/pdf?bulan=1&tahun=2026")
+        assert response.status_code == 403
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = "test-user-id"
+            session["role"] = "admin"
+
+        with patch("app.controllers.api_controller.ParkirLog.objects") as mock_objects:
+            mock_objects.return_value.count.return_value = 999999
+            response = client.get("/api/v1/laporan-bulanan/pdf?bulan=1&tahun=2026")
+
+    assert response.status_code == 400

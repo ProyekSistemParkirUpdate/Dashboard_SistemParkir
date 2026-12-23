@@ -18,32 +18,224 @@ from mongoengine.queryset.visitor import Q
 
 
 from app.models.parkir_model import ParkirModel
-from app.models.db_models import ParkirLog
+from app.models.db_models import (
+    Jurusan,
+    ParkirLog,
+    format_label_jurusan,
+    get_jurusan_map,
+    normalisasi_kode_jurusan,
+    tanggal_wib_ke_utc,
+    utc_ke_wib,
+)
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
 
-# Zona waktu aplikasi
+# Zona waktu aplikasi (alias kompatibilitas; helper bersama ada di db_models)
 ZONA_WIB = ZoneInfo("Asia/Jakarta")
 KAPASITAS_PARKIR = 250
 
-def utc_ke_wib(waktu):
+# Batas aman baris PDF bulanan agar dokumen tidak dibuat dari seluruh koleksi.
+MAKS_BARIS_PDF = 5000
+
+
+def _agregasi_harian(field_waktu, start_datetime, end_datetime):
+    """Hitung jumlah per tanggal WIB via pipeline agregasi MongoDB.
+
+    $dateToString dengan timezone +07:00 mengelompokkan tanggal di server,
+    sehingga Python tidak lagi memuat seluruh log untuk di-bucket manual.
     """
-    Mengubah datetime UTC naive dari MongoDB menjadi WIB.
+    pipeline = [
+        {
+            "$match": {
+                field_waktu: {
+                    "$gte": start_datetime,
+                    "$lt": end_datetime,
+                }
+            }
+        },
+        {
+            "$group": {
+                "_id": {
+                    "$dateToString": {
+                        "format": "%Y-%m-%d",
+                        "date": f"${field_waktu}",
+                        "timezone": "+07:00",
+                    }
+                },
+                "jumlah": {"$sum": 1},
+            }
+        },
+    ]
+    collection = ParkirLog._get_collection()
+    return {row["_id"]: row["jumlah"] for row in collection.aggregate(pipeline)}
+
+
+def _agregasi_per_jam(field_waktu, start_datetime, end_datetime):
+    """Hitung jumlah per jam WIB (0-23) via pipeline agregasi MongoDB."""
+    pipeline = [
+        {
+            "$match": {
+                field_waktu: {
+                    "$gte": start_datetime,
+                    "$lt": end_datetime,
+                }
+            }
+        },
+        {
+            "$group": {
+                "_id": {
+                    "$hour": {
+                        "date": f"${field_waktu}",
+                        "timezone": "+07:00",
+                    }
+                },
+                "jumlah": {"$sum": 1},
+            }
+        },
+    ]
+    collection = ParkirLog._get_collection()
+    hasil = [0] * 24
+    for row in collection.aggregate(pipeline):
+        jam = row["_id"]
+        if isinstance(jam, int) and 0 <= jam < 24:
+            hasil[jam] = row["jumlah"]
+    return hasil
+
+
+def _kapasitas_parkir():
+    """Kapasitas dari current_app.config (fallback konstanta modul)."""
+    try:
+        value = current_app.config.get("TOTAL_SLOT")
+    except Exception:
+        value = None
+    return int(value) if value is not None else KAPASITAS_PARKIR
+
+
+def _parse_tanggal_ketat(param):
+    """Parse YYYY-MM-DD secara ketat; None bila tidak persis format itu.
+
+    datetime.strptime menerima '2026-1-5', jadi wajibkan hasil isoformat()
+    sama persis dengan parameter asli.
     """
-    if not waktu:
+    if param is None:
         return None
+    param = str(param).strip()
+    if not param:
+        return None
+    try:
+        tanggal = datetime.strptime(param, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+    return tanggal if tanggal.isoformat() == param else None
 
-    return waktu.replace(tzinfo=timezone.utc).astimezone(ZONA_WIB)
+
+def _rentang_tanggal_utc(start_param, end_param, maks_hari=31):
+    """Validasi rentang tanggal; kembalikan pesan error atau (None, rentang)."""
+    if not start_param or not end_param:
+        return "Tanggal mulai dan tanggal akhir harus diisi.", None
+    start_date = _parse_tanggal_ketat(start_param)
+    end_date = _parse_tanggal_ketat(end_param)
+    if start_date is None or end_date is None:
+        return "Format tanggal harus YYYY-MM-DD.", None
+    if start_date > end_date:
+        return "Tanggal mulai tidak boleh melebihi tanggal akhir.", None
+    if (end_date - start_date).days + 1 > maks_hari:
+        return "Rentang tanggal maksimal 31 hari.", None
+    return None, (
+        start_date,
+        end_date,
+        tanggal_wib_ke_utc(start_date),
+        tanggal_wib_ke_utc(end_date + timedelta(days=1)),
+    )
 
 
-def tanggal_wib_ke_utc(tanggal):
+def format_durasi(log):
+    """Format durasi seragam untuk JSON, CSV, dan PDF."""
+    if not (log.waktu_masuk and log.waktu_keluar):
+        return "-"
+    total_detik = max(0, int((log.waktu_keluar - log.waktu_masuk).total_seconds()))
+    jam = total_detik // 3600
+    menit = (total_detik % 3600) // 60
+    return f"{jam}j {menit}m" if jam else f"{menit}m"
+
+
+def serialisasi_log(log, jurusan_map=None):
+    """Serialisasi satu ParkirLog secara seragam untuk semua endpoint JSON.
+
+    Field `nomor` dipertahankan untuk kompatibilitas (berisi kode jurusan mentah
+    yang sudah dinormalisasi string). Field utama baru: `kode_jurusan` dan
+    `nama_jurusan` (fallback aman bila kode belum terdaftar).
     """
-    Mengubah tanggal lokal WIB menjadi batas UTC naive.
-    """
-    awal_wib = datetime.combine(tanggal, datetime.min.time(), tzinfo=ZONA_WIB)
+    kode_jurusan = normalisasi_kode_jurusan(getattr(log, "nomor", ""))
+    if jurusan_map is None:
+        jurusan_map = get_jurusan_map([kode_jurusan]) if kode_jurusan else {}
+    nama_jurusan = format_label_jurusan(kode_jurusan, (jurusan_map or {}).get(kode_jurusan))
 
-    return awal_wib.astimezone(timezone.utc).replace(tzinfo=None)
+    return {
+        "id": str(log.id),
+        "nomor": kode_jurusan,
+        "kode_jurusan": kode_jurusan,
+        "nama_jurusan": nama_jurusan,
+        "npm": log.npm,
+        "nama": log.nama,
+        "waktu_masuk": utc_ke_wib(log.waktu_masuk).isoformat()
+        if log.waktu_masuk
+        else None,
+        "waktu_keluar": utc_ke_wib(log.waktu_keluar).isoformat()
+        if log.waktu_keluar
+        else None,
+        "status": log.status,
+        "durasi": format_durasi(log),
+    }
+
+
+KODE_BELUM_TERDAFTAR = "__unregistered__"
+
+
+def _opsi_jurusan_api():
+    """Opsi dropdown jurusan aktif + opsi 'Belum Terdaftar'."""
+    daftar = []
+    for j in Jurusan.objects(is_active=True).order_by("kode_jurusan"):
+        kode = normalisasi_kode_jurusan(j.kode_jurusan)
+        if kode:
+            daftar.append(
+                {
+                    "kode_jurusan": kode,
+                    "nama_jurusan": (j.nama_jurusan or "").strip(),
+                    "jenjang": (j.jenjang or "").strip(),
+                }
+            )
+    daftar.append(
+        {
+            "kode_jurusan": KODE_BELUM_TERDAFTAR,
+            "nama_jurusan": "Belum Terdaftar",
+            "jenjang": "",
+        }
+    )
+    return daftar
+
+
+def _kode_terdaftar_set():
+    return {
+        normalisasi_kode_jurusan(j.kode_jurusan)
+        for j in Jurusan.objects().only("kode_jurusan")
+        if normalisasi_kode_jurusan(j.kode_jurusan)
+    }
+
+
+def _filter_kode_jurusan(query, kode_param, nomor_legacy=None):
+    """Terapkan filter kode jurusan (termasuk sentinel 'Belum Terdaftar')."""
+    kode = normalisasi_kode_jurusan(kode_param or nomor_legacy or "")
+    if not kode:
+        return query, ""
+    if kode == KODE_BELUM_TERDAFTAR:
+        terdaftar = _kode_terdaftar_set()
+        if terdaftar:
+            query &= ~Q(nomor__in=sorted(terdaftar))
+        return query, kode
+    query &= Q(nomor=kode)
+    return query, kode
 
 
 def api_login_required(func):
@@ -71,6 +263,16 @@ def role_required(*roles):
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
+            if "user_id" not in session:
+                return (
+                    jsonify(
+                        {
+                            "success": False,
+                            "message": "Silakan login terlebih dahulu.",
+                        }
+                    ),
+                    401,
+                )
             user_role = session.get("role")
             if user_role not in roles:
                 return (
@@ -96,7 +298,7 @@ def dashboard_summary():
         stats = ParkirModel.get_dashboard_stats()
 
         sedang_di_dalam = int(stats.get("sedang_di_dalam", 0))
-        kapasitas = KAPASITAS_PARKIR
+        kapasitas = _kapasitas_parkir()
         slot_tersisa = max(0, kapasitas - sedang_di_dalam)
 
         return (
@@ -153,45 +355,10 @@ def dashboard_latest():
                 400,
             )
 
-        logs = ParkirLog.objects.order_by("-waktu_masuk").limit(limit)
+        logs = list(ParkirLog.objects.order_by("-waktu_masuk").limit(limit))
+        jurusan_map = get_jurusan_map([getattr(log, "nomor", "") for log in logs])
 
-        data = []
-
-        for log in logs:
-            durasi = "—"
-
-            if log.waktu_masuk and log.waktu_keluar:
-                total_detik = max(
-                    0, int((log.waktu_keluar - log.waktu_masuk).total_seconds())
-                )
-                jam = total_detik // 3600
-                menit = (total_detik % 3600) // 60
-
-                if jam:
-                    durasi = f"{jam}j {menit}m"
-                else:
-                    durasi = f"{menit}m"
-
-            data.append(
-                {
-                    "id": str(log.id),
-                    "nomor": log.nomor,
-                    "npm": log.npm,
-                    "nama": log.nama,
-                    "waktu_masuk": (
-                        utc_ke_wib(log.waktu_masuk).isoformat()
-                        if log.waktu_masuk
-                        else None
-                    ),
-                    "waktu_keluar": (
-                        utc_ke_wib(log.waktu_keluar).isoformat()
-                        if log.waktu_keluar
-                        else None
-                    ),
-                    "status": log.status,
-                    "durasi": durasi,
-                }
-            )
+        data = [serialisasi_log(log, jurusan_map) for log in logs]
 
         return jsonify({"success": True, "count": len(data), "data": data}), 200
 
@@ -247,43 +414,12 @@ def dashboard_chart():
 
         # Jika tanggal dipilih pengguna
         elif start_param and end_param:
-            try:
-                start_date = datetime.strptime(start_param, "%Y-%m-%d").date()
-                end_date = datetime.strptime(end_param, "%Y-%m-%d").date()
-            except ValueError:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Format tanggal harus YYYY-MM-DD.",
-                        }
-                    ),
-                    400,
-                )
+            error, rentang = _rentang_tanggal_utc(start_param, end_param)
+            if error:
+                return jsonify({"success": False, "message": error}), 400
 
-            if start_date > end_date:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Tanggal mulai tidak boleh melebihi tanggal akhir.",
-                        }
-                    ),
-                    400,
-                )
-
+            start_date, end_date = rentang[0], rentang[1]
             days = (end_date - start_date).days + 1
-
-            if days > 31:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Rentang tanggal maksimal 31 hari.",
-                        }
-                    ),
-                    400,
-                )
 
         else:
             return (
@@ -311,29 +447,18 @@ def dashboard_chart():
                 "keluar": 0,
             }
 
-        # Ambil data kendaraan masuk
-        logs_masuk = ParkirLog.objects(
-            waktu_masuk__gte=start_datetime, waktu_masuk__lt=end_datetime
-        )
+        # Agregasi di MongoDB: bucket tanggal WIB (+07:00) dihitung server.
+        for tanggal, jumlah in _agregasi_harian(
+            "waktu_masuk", start_datetime, end_datetime
+        ).items():
+            if tanggal in daily_stats:
+                daily_stats[tanggal]["masuk"] = jumlah
 
-        for log in logs_masuk:
-            if log.waktu_masuk:
-                # ✅ Bucket berdasarkan tanggal WIB, bukan UTC
-                tanggal = utc_ke_wib(log.waktu_masuk).date().isoformat()
-                if tanggal in daily_stats:
-                    daily_stats[tanggal]["masuk"] += 1
-
-        # Ambil data kendaraan keluar
-        logs_keluar = ParkirLog.objects(
-            waktu_keluar__gte=start_datetime, waktu_keluar__lt=end_datetime
-        )
-
-        for log in logs_keluar:
-            if log.waktu_keluar:
-                # ✅ Bucket berdasarkan tanggal WIB
-                tanggal = utc_ke_wib(log.waktu_keluar).date().isoformat()
-                if tanggal in daily_stats:
-                    daily_stats[tanggal]["keluar"] += 1
+        for tanggal, jumlah in _agregasi_harian(
+            "waktu_keluar", start_datetime, end_datetime
+        ).items():
+            if tanggal in daily_stats:
+                daily_stats[tanggal]["keluar"] = jumlah
 
         return (
             jsonify(
@@ -360,6 +485,13 @@ def dashboard_chart():
             ),
             500,
         )
+
+
+@api_bp.route("/jurusan/options", methods=["GET"])
+@api_login_required
+def jurusan_options():
+    """Daftar jurusan aktif + opsi 'Belum Terdaftar' untuk dropdown filter."""
+    return jsonify({"success": True, "data": _opsi_jurusan_api()}), 200
 
 
 @api_bp.route("/riwayat", methods=["GET"])
@@ -405,14 +537,14 @@ def riwayat_parkir():
         sort_param = request.args.get("sort", "waktu_masuk").strip().lower()
         order_param = request.args.get("order", "desc").strip().lower()
 
-        if sort_param not in ["waktu_masuk", "waktu_keluar", "nomor", "npm", "nama"]:
+        if sort_param not in ["waktu_masuk", "waktu_keluar", "nomor", "kode_jurusan", "npm", "nama"]:
             return (
                 jsonify(
                     {
                         "success": False,
                         "message": (
                             "Parameter sort harus salah satu: waktu_masuk, "
-                            "waktu_keluar, nomor, npm, nama."
+                            "waktu_keluar, nomor, kode_jurusan, npm, nama."
                         ),
                     }
                 ),
@@ -430,7 +562,8 @@ def riwayat_parkir():
                 400,
             )
 
-        order_by_field = sort_param if order_param == "asc" else f"-{sort_param}"
+        sort_field_db = "nomor" if sort_param == "kode_jurusan" else sort_param
+        order_by_field = sort_field_db if order_param == "asc" else f"-{sort_field_db}"
 
         # ================= PARAMETER FILTER =================
         start_param = request.args.get("start_date")
@@ -438,6 +571,7 @@ def riwayat_parkir():
         status = request.args.get("status", "").strip().lower()
         npm = request.args.get("npm", "").strip()
         nomor = request.args.get("nomor", "").strip()
+        kode_jurusan_param = request.args.get("kode_jurusan", "").strip()
 
         query = Q()
 
@@ -454,45 +588,12 @@ def riwayat_parkir():
                     400,
                 )
 
-            try:
-                start_date = datetime.strptime(start_param, "%Y-%m-%d").date()
-                end_date = datetime.strptime(end_param, "%Y-%m-%d").date()
-            except ValueError:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Format tanggal harus YYYY-MM-DD.",
-                        }
-                    ),
-                    400,
-                )
-
-            if start_date > end_date:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Tanggal mulai tidak boleh melebihi tanggal akhir.",
-                        }
-                    ),
-                    400,
-                )
-
-            if (end_date - start_date).days + 1 > 31:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Rentang tanggal maksimal 31 hari.",
-                        }
-                    ),
-                    400,
-                )
+            error, rentang = _rentang_tanggal_utc(start_param, end_param)
+            if error:
+                return jsonify({"success": False, "message": error}), 400
 
             # Konversi batas WIB ke UTC — konsisten dengan endpoint export
-            start_datetime = tanggal_wib_ke_utc(start_date)
-            end_datetime = tanggal_wib_ke_utc(end_date + timedelta(days=1))
+            _, _, start_datetime, end_datetime = rentang
 
             query &= Q(
                 waktu_masuk__gte=start_datetime, waktu_masuk__lt=end_datetime
@@ -517,57 +618,22 @@ def riwayat_parkir():
         if npm:
             query &= Q(npm=npm)
 
-        # Filter nomor polisi (case-insensitive contains)
-        if nomor:
-            query &= Q(nomor__icontains=nomor)
+        # Filter kode jurusan (segmen-1 QR). Mendukung kode spesifik dan
+        # sentinel 'Belum Terdaftar'; parameter `nomor` tetap diterima untuk
+        # kompatibilitas klien lama.
+        query, _kode_filter = _filter_kode_jurusan(query, kode_jurusan_param, nomor)
 
         # ================= QUERY DATABASE =================
         logs = ParkirLog.objects(query).order_by(order_by_field)
 
         total_data = logs.count()
-        total_pages = (total_data + per_page - 1) // per_page
+        total_pages = max(1, (total_data + per_page - 1) // per_page)
 
         # ================= PAGINATION =================
-        data_logs = logs.skip((page - 1) * per_page).limit(per_page)
+        data_logs = list(logs.skip((page - 1) * per_page).limit(per_page))
+        jurusan_map = get_jurusan_map([getattr(log, "nomor", "") for log in data_logs])
 
-        data = []
-
-        for log in data_logs:
-            durasi = "—"
-
-            if log.waktu_masuk and log.waktu_keluar:
-                total_detik = max(
-                    0, int((log.waktu_keluar - log.waktu_masuk).total_seconds())
-                )
-
-                jam = total_detik // 3600
-                menit = (total_detik % 3600) // 60
-
-                if jam:
-                    durasi = f"{jam}j {menit}m"
-                else:
-                    durasi = f"{menit}m"
-
-            data.append(
-                {
-                    "id": str(log.id),
-                    "nomor": log.nomor,
-                    "npm": log.npm,
-                    "nama": log.nama,
-                    "waktu_masuk": (
-                        utc_ke_wib(log.waktu_masuk).isoformat()
-                        if log.waktu_masuk
-                        else None
-                    ),
-                    "waktu_keluar": (
-                        utc_ke_wib(log.waktu_keluar).isoformat()
-                        if log.waktu_keluar
-                        else None
-                    ),
-                    "status": log.status,
-                    "durasi": durasi,
-                }
-            )
+        data = [serialisasi_log(log, jurusan_map) for log in data_logs]
 
         # ================= RESPONSE =================
         return (
@@ -591,6 +657,7 @@ def riwayat_parkir():
                         "status": status or None,
                         "npm": npm or None,
                         "nomor": nomor or None,
+                        "kode_jurusan": _kode_filter or None,
                     },
                     "data": data,
                 }
@@ -619,71 +686,22 @@ def export_riwayat_parkir():
         status = request.args.get("status", "").strip().lower()
         npm = request.args.get("npm", "").strip()
         nomor_filter = request.args.get("nomor", "").strip()
+        kode_jurusan_param = request.args.get("kode_jurusan", "").strip()
 
         query = Q()
 
-        # ================= FILTER TANGGAL =================
-        if start_param or end_param:
-            if not start_param or not end_param:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Tanggal mulai dan tanggal akhir harus diisi.",
-                        }
-                    ),
-                    400,
-                )
+        # ================= FILTER TANGGAL (WAJIB) =================
+        # Tanpa rentang tanggal, ekspor ditolak agar tidak memuat seluruh
+        # database sekaligus. Rentang dibatasi helper (maksimal 31 hari).
+        error, rentang = _rentang_tanggal_utc(start_param, end_param)
+        if error:
+            return jsonify({"success": False, "message": error}), 400
 
-            try:
-                start_date = datetime.strptime(start_param, "%Y-%m-%d").date()
-                end_date = datetime.strptime(end_param, "%Y-%m-%d").date()
+        _, _, start_datetime, end_datetime = rentang
 
-                if (
-                    start_date.isoformat() != start_param
-                    or end_date.isoformat() != end_param
-                ):
-                    raise ValueError
-            except ValueError:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Format tanggal harus YYYY-MM-DD.",
-                        }
-                    ),
-                    400,
-                )
-
-            if start_date > end_date:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Tanggal mulai tidak boleh melebihi tanggal akhir.",
-                        }
-                    ),
-                    400,
-                )
-
-            if (end_date - start_date).days + 1 > 31:
-                return (
-                    jsonify(
-                        {
-                            "success": False,
-                            "message": "Rentang tanggal maksimal 31 hari.",
-                        }
-                    ),
-                    400,
-                )
-
-            # Konversi batas tanggal WIB ke UTC — HANYA dijalankan jika tanggal ada
-            start_datetime = tanggal_wib_ke_utc(start_date)
-            end_datetime = tanggal_wib_ke_utc(end_date + timedelta(days=1))
-
-            query &= Q(
-                waktu_masuk__gte=start_datetime, waktu_masuk__lt=end_datetime
-            ) | Q(waktu_keluar__gte=start_datetime, waktu_keluar__lt=end_datetime)
+        query &= Q(
+            waktu_masuk__gte=start_datetime, waktu_masuk__lt=end_datetime
+        ) | Q(waktu_keluar__gte=start_datetime, waktu_keluar__lt=end_datetime)
 
         # ================= FILTER STATUS =================
         if status:
@@ -704,29 +722,12 @@ def export_riwayat_parkir():
         if npm:
             query &= Q(npm=npm)
 
-        # ================= FILTER NOMOR =================
-        if nomor_filter:
-            query &= Q(nomor__icontains=nomor_filter)
+        # ================= FILTER KODE JURUSAN =================
+        query, _kode_filter = _filter_kode_jurusan(query, kode_jurusan_param, nomor_filter)
 
-        # ================= AMBIL DATA =================
+        # ================= AMBIL DATA (cursor, bukan list di RAM) =================
         logs = ParkirLog.objects(query).order_by("-waktu_masuk")
-
-        # ================= MEMBUAT FILE CSV =================
-        output = io.StringIO()
-        writer = csv.writer(output)
-
-        writer.writerow(
-            [
-                "No",
-                "Nomor",
-                "NPM",
-                "Nama",
-                "Waktu Masuk",
-                "Waktu Keluar",
-                "Status",
-                "Durasi",
-            ]
-        )
+        jurusan_map = get_jurusan_map([getattr(log, "nomor", "") for log in logs])
 
         def aman_csv(value):
             value = "" if value is None else str(value)
@@ -737,51 +738,62 @@ def export_riwayat_parkir():
 
             return value
 
-        # Variabel loop sengaja diberi nama nomor_urut agar tidak menimpa nomor_filter
-        for nomor_urut, log in enumerate(logs, start=1):
-            durasi = "—"
-
-            if log.waktu_masuk and log.waktu_keluar:
-                total_detik = max(
-                    0, int((log.waktu_keluar - log.waktu_masuk).total_seconds())
-                )
-
-                jam = total_detik // 3600
-                menit = (total_detik % 3600) // 60
-
-                if jam:
-                    durasi = f"{jam}j {menit}m"
-                else:
-                    durasi = f"{menit}m"
+        def generate_csv():
+            # UTF-8 BOM agar karakter Indonesia terbaca di Excel.
+            output = io.StringIO()
+            writer = csv.writer(output)
 
             writer.writerow(
                 [
-                    nomor_urut,
-                    aman_csv(log.nomor),
-                    aman_csv(log.npm),
-                    aman_csv(log.nama),
-                    (
-                        utc_ke_wib(log.waktu_masuk).strftime("%Y-%m-%d %H:%M:%S")
-                        if log.waktu_masuk
-                        else ""
-                    ),
-                    (
-                        utc_ke_wib(log.waktu_keluar).strftime("%Y-%m-%d %H:%M:%S")
-                        if log.waktu_keluar
-                        else ""
-                    ),
-                    aman_csv(log.status),
-                    durasi,
+                    "No",
+                    "Kode Jurusan",
+                    "Nama Jurusan",
+                    "NPM",
+                    "Nama",
+                    "Waktu Masuk",
+                    "Waktu Keluar",
+                    "Status",
+                    "Durasi",
                 ]
             )
+            yield "\ufeff" + output.getvalue()
+            output.seek(0)
+            output.truncate(0)
 
-        # UTF-8 BOM agar karakter Indonesia terbaca di Excel
-        csv_content = "\ufeff" + output.getvalue()
-        output.close()
+            # Variabel loop sengaja diberi nama nomor_urut agar tidak menimpa nomor_filter
+            for nomor_urut, log in enumerate(logs, start=1):
+                kode = normalisasi_kode_jurusan(getattr(log, "nomor", ""))
+                nama_jurusan = format_label_jurusan(kode, jurusan_map.get(kode))
+                writer.writerow(
+                    [
+                        nomor_urut,
+                        aman_csv(kode),
+                        aman_csv(nama_jurusan),
+                        aman_csv(log.npm),
+                        aman_csv(log.nama),
+                        (
+                            utc_ke_wib(log.waktu_masuk).strftime("%Y-%m-%d %H:%M:%S")
+                            if log.waktu_masuk
+                            else ""
+                        ),
+                        (
+                            utc_ke_wib(log.waktu_keluar).strftime("%Y-%m-%d %H:%M:%S")
+                            if log.waktu_keluar
+                            else ""
+                        ),
+                        aman_csv(log.status),
+                        format_durasi(log),
+                    ]
+                )
+                yield output.getvalue()
+                output.seek(0)
+                output.truncate(0)
 
-        # ================= RESPONSE DOWNLOAD =================
+            output.close()
+
+        # ================= RESPONSE DOWNLOAD (streaming) =================
         return Response(
-            csv_content,
+            generate_csv(),
             mimetype="text/csv; charset=utf-8",
             headers={
                 "Content-Disposition": "attachment; filename=laporan_riwayat_parkir.csv"
@@ -808,12 +820,8 @@ def dashboard_hourly():
         date_param = request.args.get("date", "").strip()
 
         if date_param:
-            try:
-                selected_date = datetime.strptime(date_param, "%Y-%m-%d").date()
-
-                if selected_date.isoformat() != date_param:
-                    raise ValueError("Format tanggal tidak valid.")
-            except ValueError:
+            selected_date = _parse_tanggal_ketat(date_param)
+            if selected_date is None:
                 return (
                     jsonify(
                         {
@@ -838,32 +846,9 @@ def dashboard_hourly():
 
         labels = [f"{jam:02d}:00" for jam in range(24)]
 
-        masuk = [0] * 24
-        keluar = [0] * 24
-
-        # Data kendaraan masuk
-        logs_masuk = ParkirLog.objects(
-            waktu_masuk__gte=start_utc, waktu_masuk__lt=end_utc
-        )
-
-        for log in logs_masuk:
-            if log.waktu_masuk:
-                waktu_wib = log.waktu_masuk.replace(tzinfo=timezone.utc).astimezone(
-                    ZONA_WIB
-                )
-                masuk[waktu_wib.hour] += 1
-
-        # Data kendaraan keluar
-        logs_keluar = ParkirLog.objects(
-            waktu_keluar__gte=start_utc, waktu_keluar__lt=end_utc
-        )
-
-        for log in logs_keluar:
-            if log.waktu_keluar:
-                waktu_wib = log.waktu_keluar.replace(tzinfo=timezone.utc).astimezone(
-                    ZONA_WIB
-                )
-                keluar[waktu_wib.hour] += 1
+        # Agregasi di MongoDB: bucket jam WIB (+07:00) dihitung server.
+        masuk = _agregasi_per_jam("waktu_masuk", start_utc, end_utc)
+        keluar = _agregasi_per_jam("waktu_keluar", start_utc, end_utc)
 
         return (
             jsonify(
@@ -944,8 +929,25 @@ def laporan_bulanan_pdf():
             waktu_keluar__gte=start_datetime, waktu_keluar__lt=end_datetime
         )
 
-        logs = ParkirLog.objects(query).order_by("-waktu_masuk")
+        # Batas aman: tolak pembuatan PDF bila baris melebihi MAKS_BARIS_PDF.
+        total_semua = ParkirLog.objects(query).count()
+        if total_semua > MAKS_BARIS_PDF:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "message": (
+                            f"Data periode ini melebihi batas {MAKS_BARIS_PDF} baris. "
+                            "Persempit rentang tanggal."
+                        ),
+                    }
+                ),
+                400,
+            )
+
+        logs = ParkirLog.objects(query).order_by("-waktu_masuk").limit(MAKS_BARIS_PDF)
         data_logs = list(logs)
+        jurusan_map = get_jurusan_map([getattr(log, "nomor", "") for log in data_logs])
 
         total_masuk = sum(
             1
@@ -1062,7 +1064,8 @@ def laporan_bulanan_pdf():
         # ==========================================
         header = [
             "No",
-            "Nomor",
+            "Kode Jurusan",
+            "Nama Jurusan",
             "NPM",
             "Nama",
             "Waktu Masuk (WIB)",
@@ -1086,21 +1089,15 @@ def laporan_bulanan_pdf():
                 else "-"
             )
 
-            if log.waktu_masuk and log.waktu_keluar:
-                total_detik = max(
-                    0, int((log.waktu_keluar - log.waktu_masuk).total_seconds())
-                )
+            durasi = format_durasi(log) if (log.waktu_masuk and log.waktu_keluar) else "-"
 
-                jam = total_detik // 3600
-                menit = (total_detik % 3600) // 60
-                durasi = f"{jam}j {menit}m"
-            else:
-                durasi = "-"
-
+            kode = normalisasi_kode_jurusan(getattr(log, "nomor", ""))
+            nama_jurusan = format_label_jurusan(kode, jurusan_map.get(kode))
             table_data.append(
                 [
                     str(nomor_urut),
-                    Paragraph(escape(str(log.nomor or "-")), isi_style),
+                    Paragraph(escape(kode or "-"), isi_style),
+                    Paragraph(escape(nama_jurusan), isi_style),
                     Paragraph(escape(str(log.npm or "-")), isi_style),
                     Paragraph(escape(str(log.nama or "-")), isi_style),
                     waktu_masuk,
@@ -1114,13 +1111,14 @@ def laporan_bulanan_pdf():
             table_data,
             colWidths=[
                 10 * mm,
-                22 * mm,
-                25 * mm,
-                43 * mm,
-                37 * mm,
-                37 * mm,
                 20 * mm,
-                20 * mm,
+                34 * mm,
+                24 * mm,
+                40 * mm,
+                34 * mm,
+                34 * mm,
+                18 * mm,
+                18 * mm,
             ],
             repeatRows=1,
         )

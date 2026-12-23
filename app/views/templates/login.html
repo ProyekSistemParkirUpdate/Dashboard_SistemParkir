@@ -39,6 +39,7 @@
         <!-- Form -->
         {% if request.path == '/login' %}
         <form method="POST" action="{{ url_for('dashboard.login') }}" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div>
                 <label class="block text-sm font-medium text-blue-900">Username</label>
             <input type="text" name="username" placeholder="Masukkan username" required 
@@ -52,33 +53,6 @@
             <button type="submit"
                 class="w-full py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition">
                 Login
-            </button>
-        </form>
-        {% elif request.path == '/register' %}
-        <form method="POST" action="{{ url_for('dashboard.register') }}" class="space-y-4">
-            <div>
-                <label class="block text-sm font-medium text-blue-900">Nama Lengkap</label>
-                <input type="text" name="full_name" placeholder="Masukkan nama lengkap"
-                    class="mt-1 w-full px-4 py-3 rounded-xl border border-blue-200 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-200 bg-white shadow-inner" />
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-blue-900">Username</label>
-                <input type="text" name="username" placeholder="Masukkan username"
-                    class="mt-1 w-full px-4 py-3 rounded-xl border border-blue-200 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-200 bg-white shadow-inner" />
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-blue-900">Email</label>
-                <input type="email" name="email" placeholder="Masukkan email"
-                    class="mt-1 w-full px-4 py-3 rounded-xl border border-blue-200 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-200 bg-white shadow-inner" />
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-blue-900">Password</label>
-                <input type="password" name="password" placeholder="Masukkan password"
-                    class="mt-1 w-full px-4 py-3 rounded-xl border border-blue-200 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-200 bg-white shadow-inner" />
-            </div>
-            <button type="submit"
-                class="w-full py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition">
-                Register
             </button>
         </form>
         {% endif %}
